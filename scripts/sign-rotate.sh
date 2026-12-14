@@ -40,7 +40,7 @@ NEW_ALIAS=${NEW_ALIAS:-classiccoders}
 : "${NEW_STORE_PASS:?NEW_STORE_PASS is not set}"
 
 OLD_CERT="3f13f60c0b892b1e81be5812e499a07f16d4f4ea99886cf1e58e9f6e95965337"
-NEW_CERT="93c6bd720f8dbd283a912d479b47b8037b103a3ac57429442dc3608538940063"
+NEW_CERT="53608a6653bd94bb1727cbf98c0c773bd1eaddf2f01db08d97926517c314317f"
 
 [ -f "$APK_IN" ] || { echo "::error file=$APK_IN::$APK_IN does not exist"; exit 1; }
 [ -f "$OLD_KEYSTORE" ] || { echo "::error file=$OLD_KEYSTORE::$OLD_KEYSTORE does not exist"; exit 1; }
