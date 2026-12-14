@@ -132,7 +132,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.classiccoders.app"
+        applicationId = "com.classiccoders.tva"
         minSdk = 26
         targetSdk = 35
         // tvaVPN 1.8.4: the release that carries engine core 2.5.0 and the
