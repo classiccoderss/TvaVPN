@@ -239,35 +239,13 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
 
-      # Users still have the old APK signed with the retired tvaVPN key. A plain
-      # new signature would make Android refuse the update (a reinstall is
-      # needed). The old key is therefore used once more, to sign the v3 rotation
-      # proof inside the new APK. Android 9+ then updates in place. See
-      # scripts/sign-rotate.sh for the details.
-      - name: Add the key rotation (retired tvaVPN key -> classic coders)
-        env:
-          LEGACY_KEYSTORE_BASE64: ${{ secrets.LEGACY_KEYSTORE_BASE64 }}
-          LEGACY_KEYSTORE_PASSWORD: ${{ secrets.LEGACY_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$LEGACY_KEYSTORE_BASE64" ]; then
-            echo "::error::LEGACY_KEYSTORE_BASE64 secret is not set; the APK could not update an old install."
-            exit 1
-          fi
-          echo "$LEGACY_KEYSTORE_BASE64" | base64 -d > legacy.keystore
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          OLD_STORE_PASS="$LEGACY_KEYSTORE_PASSWORD" \
-          NEW_STORE_PASS="$(sed -n 's/^storePassword=//p' keystore.properties)" \
-            bash scripts/sign-rotate.sh "$APK"
 
       # The PATCHLEVEL stamp is already checked in the native job. This checks the
-      # OTHER half of the identity: the certificates inside the finished APK must
-      # be the "classic coders" key as the current signer AND the retired tvaVPN
-      # key in the rotation. If a runner ever signed with anything else, the
-      # release stops here instead of shipping an APK that cannot update the app.
+      # OTHER half of the identity: the APK must be signed with the team key.
+      # If a runner ever signed with anything else, the release stops here.
       - name: Verify the APK signer
         run: |
           WANT="53608a6653bd94bb1727cbf98c0c773bd1eaddf2f01db08d97926517c314317f"
-          LEGACY="3f13f60c0b892b1e81be5812e499a07f16d4f4ea99886cf1e58e9f6e95965337"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           AS="$(command -v apksigner || true)"
           if [ -z "$AS" ]; then
@@ -279,10 +257,6 @@ jobs:
           echo "signers:"; echo "$GOT"
           if ! grep -qx "$WANT" <<< "$GOT"; then
             echo "::error::APK is not signed with the classic coders certificate"
-            exit 1
-          fi
-          if ! grep -qx "$LEGACY" <<< "$GOT"; then
-            echo "::error::APK does not carry the retired tvaVPN certificate; old installs cannot update"
             exit 1
           fi
 
