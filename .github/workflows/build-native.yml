@@ -67,18 +67,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # The runner image ships the Android SDK but not sdkmanager on PATH, so
-      # this action is what makes `sdkmanager` usable at all.
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          log-accepted-android-sdk-licenses: false
-
+      # sdkmanager is not on PATH on the runner image, but it is on disk under
+      # the preinstalled SDK. Use it by its full path, so the NDK version is
+      # always the one this repo was built with.
       - name: Install NDK ${{ env.NDK_VERSION }}
         run: |
-          sdkmanager --install "platform-tools" "ndk;$NDK_VERSION" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-          test -x "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION/ndk-build"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SM" ]; then
+            SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          fi
+          echo "SDK=$SDK"
+          echo "sdkmanager=$SM"
+          test -x "$SM"
+          yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK" --install "platform-tools" "ndk;$NDK_VERSION"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          test -x "$SDK/ndk/$NDK_VERSION/ndk-build"
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -190,15 +197,19 @@ jobs:
           name: jniLibs
           path: app/src/main/jniLibs
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          log-accepted-android-sdk-licenses: false
-
-      - name: Install SDK packages for compileSdk 35
+      - name: Set up Android SDK packages
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SM" ]; then
+            SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          fi
+          test -x "$SM"
+          yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          printf 'sdk.dir=%s\n' "$SDK" > local.properties
 
       - name: Restore signing key
         env:
