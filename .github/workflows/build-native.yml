@@ -223,3 +223,6 @@ jobs:
           name: TvaVPN-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+# NOTE (2026-12-14): the engine source now lives in this repo with this
+# workflow, so a hand-copied .so can never land in an APK again.
