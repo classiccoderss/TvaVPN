@@ -67,14 +67,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK + NDK ${{ env.NDK_VERSION }}
+      # The runner image ships the Android SDK but not sdkmanager on PATH, so
+      # this action is what makes `sdkmanager` usable at all.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install NDK ${{ env.NDK_VERSION }}
         run: |
-          SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-          yes | sdkmanager --sdk_root="$SDK" --licenses > /dev/null || true
-          sdkmanager --sdk_root="$SDK" "platform-tools" "ndk;$NDK_VERSION" > /dev/null
+          sdkmanager --install "platform-tools" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          test -x "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION/ndk-build"
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -187,13 +191,14 @@ jobs:
           path: app/src/main/jniLibs
 
       - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install SDK packages for compileSdk 35
         run: |
-          SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          yes | sdkmanager --sdk_root="$SDK" --licenses > /dev/null || true
-          sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
-          printf 'sdk.dir=%s\n' "$SDK" > local.properties
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
 
       - name: Restore signing key
         env:
