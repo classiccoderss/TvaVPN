@@ -212,6 +212,10 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           printf 'sdk.dir=%s\n' "$SDK" > local.properties
+          # apksigner lives in build-tools and is not on PATH by default.
+          BT="$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+          echo "build-tools=$BT"
+          printf '%s\n' "${BT%/}" >> "$GITHUB_PATH"
 
       - name: Restore signing key
         env:
@@ -243,7 +247,12 @@ jobs:
         run: |
           WANT="93c6bd720f8dbd283a912d479b47b8037b103a3ac57429442dc3608538940063"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          GOT=$(apksigner verify --print-certs "$APK" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ' ')
+          AS="$(command -v apksigner || true)"
+          if [ -z "$AS" ]; then
+            AS="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          fi
+          test -x "$AS" || { echo "::error::apksigner not found"; exit 1; }
+          GOT=$("$AS" verify --print-certs "$APK" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ' ')
           echo "APK: $APK"
           echo "signer: $GOT"
           if [ "$GOT" != "$WANT" ]; then
