@@ -564,16 +564,17 @@ class AetherVpnService : VpnService() {
                 // A real connect (button, tile, widget, AI page): the retry budget
                 // of any earlier outage starts over.
                 RuntimeFlag.resetRecoveryAttempts(applicationContext)
-                // 1.9 FIELD FIX (slow gateway): a connect the user asked for must
-                // not inherit the last gateway just because it still answers. The
-                // engine's reuse test has no speed bar (field log: a 780 ms cache
-                // replaced a scan that would have measured 51-128 ms ranges), so
-                // the cache is dropped here and the race/scan starts fresh. The
-                // race lanes write their own cache and the confirming session
-                // still takes that fast path, so this costs no extra dial.
-                // Recovery starts (swipe, OEM kill, restarted process) keep the
-                // cache: they run above and never reach this line.
-                runCatching { IdentityVault.forgetGateways(filesDir) }
+                // 1.9 FIELD FIX (slow gateway): the engine now has a real speed
+                // bar on the cached path (AETHER_QUICK_RECONNECT_MAX_*_MS, enforced
+                // in modes/wireguard.rs and modes/masque.rs), so a cached gateway
+                // is only reused when it is still fast. With a calibrated budget
+                // (Smart Auto sets fastEndpointBudgetOverrideMs) the cache can be
+                // kept and a fast connect stays fast; without one (manual mode
+                // with the quality gate off) we still drop it, because the engine
+                // would otherwise reuse anything that answers.
+                if (!profile.fastEndpointOnly) {
+                    runCatching { IdentityVault.forgetGateways(filesDir) }
+                }
                 startTunnel(profile)
             }
         }

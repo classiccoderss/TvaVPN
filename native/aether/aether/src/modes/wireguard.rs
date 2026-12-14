@@ -12,6 +12,63 @@ use crate::{
     account, aethernoize, exitloc, lastconn, netstack, prober, sysprofile, wg_prober, wireguard,
 };
 
+// >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
+/// Read an RTT/handshake budget (ms) from the environment. Unset/zero/unparsable
+/// disables the check, restoring the previous "reuse anything that answers" behaviour.
+fn env_budget_ms(name: &str) -> Option<std::time::Duration> {
+    crate::settings::var(name)
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|ms| *ms > 0)
+        .map(std::time::Duration::from_millis)
+}
+
+fn within_budget(
+    peer: SocketAddr,
+    measured: std::time::Duration,
+    budget: Option<std::time::Duration>,
+    what: &str,
+) -> bool {
+    match budget {
+        Some(limit) if measured > limit => {
+            log::warn!(
+                "[-] cached endpoint {peer} answered but is slow ({what} {:?} over the {:?} budget); ignoring the cache and scanning for a faster endpoint",
+                measured,
+                limit
+            );
+            false
+        }
+        // 1.9 MODIFICATIONS note: also log the accept case when a budget is
+        // configured, so a future field log can tell a budget-checked accept
+        // apart from a build that predates this patch. Matches upstream.
+        Some(limit) => {
+            log::info!(
+                "[+] cached endpoint {peer} is within budget ({what} {:?} <= {:?})",
+                measured,
+                limit
+            );
+            true
+        }
+        None => {
+            log::debug!(
+                "[*] cached endpoint {peer}: no budget configured ({what} {:?}); reusing",
+                measured
+            );
+            true
+        }
+    }
+}
+
+fn cached_peer_fast_enough(peer: SocketAddr, rtt: std::time::Duration) -> bool {
+    within_budget(
+        peer,
+        rtt,
+        env_budget_ms("AETHER_QUICK_RECONNECT_MAX_RTT_MS"),
+        "rtt",
+    )
+}
+// <<< AETHER-APP-PATCH quick-reconnect-rtt-budget
+
 pub(crate) async fn select_wg_peers(
     identity: &account::Identity,
     mode_str: &str,
@@ -276,7 +333,16 @@ pub(crate) async fn run_wireguard(
                                 "[+] cached endpoint {peer} still works (rtt {:?}); skipping scan",
                                 rtt
                             );
-                            quick = Some((peer, profile.clone(), cached.profile.clone()));
+                            // >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
+                            if !cached_peer_fast_enough(peer, rtt) {
+                                quick = None;
+                                // >>> AETHER-APP-PATCH scan-rtt-floor (1.2.8-r5)
+                                wg_prober::set_rtt_floor(peer, rtt);
+                                // <<< AETHER-APP-PATCH scan-rtt-floor
+                            } else {
+                                quick = Some((peer, profile.clone(), cached.profile.clone()));
+                            }
+                            // <<< AETHER-APP-PATCH quick-reconnect-rtt-budget
                             break;
                         }
                         Err(e) => {

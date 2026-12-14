@@ -56,6 +56,52 @@ pub(crate) fn masque_startup_timeout() -> std::time::Duration {
     std::time::Duration::from_secs(secs)
 }
 
+// >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
+fn env_budget_ms(name: &str) -> Option<std::time::Duration> {
+    crate::settings::var(name)
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|ms| *ms > 0)
+        .map(std::time::Duration::from_millis)
+}
+
+fn within_budget(
+    peer: std::net::SocketAddr,
+    measured: std::time::Duration,
+    budget: Option<std::time::Duration>,
+    what: &str,
+) -> bool {
+    match budget {
+        Some(limit) if measured > limit => {
+            log::warn!(
+                "[-] cached gateway {peer} answered but is slow ({what} {:?} over the {:?} budget); ignoring the cache and scanning for a faster endpoint",
+                measured,
+                limit
+            );
+            false
+        }
+        Some(limit) => {
+            log::info!(
+                "[+] cached gateway {peer} is within budget ({what} {:?} <= {:?})",
+                measured,
+                limit
+            );
+            true
+        }
+        None => true,
+    }
+}
+
+fn cached_handshake_fast_enough(peer: std::net::SocketAddr, elapsed: std::time::Duration) -> bool {
+    within_budget(
+        peer,
+        elapsed,
+        env_budget_ms("AETHER_QUICK_RECONNECT_MAX_HANDSHAKE_MS"),
+        "handshake",
+    )
+}
+// <<< AETHER-APP-PATCH quick-reconnect-rtt-budget
+
 pub(crate) async fn hunt_masque_peer(
     identity: &account::Identity,
     mode_str: &str,
@@ -193,11 +239,20 @@ pub(crate) async fn run_masque(
             if !ring.is_empty() && want_quick_reconnect(&cached).await {
                 for peer in ring {
                     log::info!("[*] verifying cached gateway {peer} before reuse");
+                    // >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
+                    let quick_probe_started = std::time::Instant::now();
+                    // <<< AETHER-APP-PATCH quick-reconnect-rtt-budget
                     if quick_verify_masque_peer(&identity, peer, tls::session_ech(), noize_config())
                         .await
                     {
                         log::info!("[+] cached gateway {peer} still works; skipping scan");
-                        quick_peer = Some(peer);
+                        // >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
+                        if !cached_handshake_fast_enough(peer, quick_probe_started.elapsed()) {
+                            quick_peer = None;
+                        } else {
+                            quick_peer = Some(peer);
+                        }
+                        // <<< AETHER-APP-PATCH quick-reconnect-rtt-budget
                         break;
                     }
                     log::warn!("[-] cached gateway {peer} no longer answers; trying the next one");

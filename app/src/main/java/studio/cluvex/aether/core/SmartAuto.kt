@@ -207,6 +207,11 @@ object SmartAuto {
         // Prefer the WireGuard ranges that actually answered, fastest first.
         val reachable = fp.edgeLatencyMs.filterValues { it >= 0 }.entries.sortedBy { it.value }
         val bestRanges = reachable.take(2).joinToString(", ") { it.key }
+        // 1.9: Smart Auto always uses the cached-endpoint quality gate, and
+        // calibrates the budget to the fastest edge this network just measured
+        // (instead of the flat 2000 ms worst-case ceiling). See
+        // ConnectionProfile.fastEndpointBudgetOverrideMs.
+        val measuredEdgeMs = reachable.map { it.value }.minOrNull()?.toInt()?.coerceAtLeast(100)
         // NEVER override an endpoint the user pinned manually in Settings.
         val keepUserEndpoint = user.endpointMode != EndpointMode.AUTO
 
@@ -226,6 +231,13 @@ object SmartAuto {
             if (p.noize == Noize.OFF && fp.iranCellular) p = p.copy(noize = Noize.LIGHT)
             val narrowed = !keepUserEndpoint && bestRanges.isNotEmpty() && t.protocol == Protocol.WIREGUARD
             if (narrowed) p = p.copy(endpointMode = EndpointMode.MANUAL_RANGE, manualRange = bestRanges)
+            // 1.9: enable the cached-endpoint quality gate for Smart Auto, calibrated
+            // to this network's measured edge latency.
+            p = p.copy(
+                quickReconnect = true,
+                fastEndpointOnly = true,
+                fastEndpointBudgetOverrideMs = measuredEdgeMs,
+            )
             val label = buildString {
                 append(t.protocol.name)
                 append(" · noize=").append(p.noize.name.lowercase())
@@ -246,6 +258,11 @@ object SmartAuto {
         val lastResort = listOf("masque.h2", "wg").mapNotNull { id -> tactics.firstOrNull { it.id == id } }.map { t ->
             var p = t.applyTo(user).copy(scanMode = deepScan)
             if (!keepUserEndpoint) p = p.copy(endpointMode = EndpointMode.AUTO, manualRange = user.manualRange)
+            p = p.copy(
+                quickReconnect = true,
+                fastEndpointOnly = true,
+                fastEndpointBudgetOverrideMs = measuredEdgeMs,
+            )
             AutoCandidate(
                 p,
                 p.connectTimeoutMs(),
