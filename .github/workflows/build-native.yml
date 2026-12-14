@@ -1,0 +1,225 @@
+name: Build native engine
+
+# WHY THIS WORKFLOW EXISTS
+# ------------------------
+# Until now the .so files in app/src/main/jniLibs were built once, by hand, and
+# copied around. That is how a 1.8.4 engine ended up inside a 1.9 APK: About
+# asked the engine for its patch level, the engine answered with an older one,
+# and the app showed a mismatch / "engine not yet reported".
+#
+# This workflow builds every native library from the source in this repo, on
+# every change that can affect them, and fails loudly when the result does not
+# carry the current PATCHLEVEL stamp. The binaries are never stale and never
+# hand-made.
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'native/**'
+      - 'scripts/**'
+      - 'PATCHLEVEL'
+      - 'app/src/main/jniLibs/**'
+      - '.github/workflows/build-native.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'scripts/**'
+      - 'PATCHLEVEL'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Also build Psiphon, lyrebird and Xray (slow)'
+        type: boolean
+        default: false
+  release:
+    types: [published]
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 27.2.12479018   # r27c, the NDK that produced the shipped libs
+  ANDROID_API: 26
+  # The engine must be built with the tor feature, or the app's Tor modes are
+  # missing code rather than switched off (see scripts/build-natives.sh).
+  AETHER_FEATURES: tor
+
+jobs:
+  native:
+    name: Engine + tunnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read PATCHLEVEL
+        id: patch
+        run: echo "level=$(tr -d '[:space:]' < PATCHLEVEL)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK + NDK ${{ env.NDK_VERSION }}
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          yes | sdkmanager --sdk_root="$SDK" --licenses > /dev/null || true
+          sdkmanager --sdk_root="$SDK" "platform-tools" "ndk;$NDK_VERSION" > /dev/null
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/aether -> target
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Set up Go (Psiphon core + lyrebird)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Fetch native sources
+        run: bash scripts/fetch-natives.sh
+
+      # build-natives.sh already refuses to finish when a stamp, a JNI symbol or
+      # a runtime dependency is wrong. The steps after it repeat the two checks
+      # that matter most so the log answers "is it fresh?" at a glance.
+      - name: Build engine and tunnel
+        env:
+          APP_PATCHLEVEL: ${{ steps.patch.outputs.level }}
+        run: |
+          bash scripts/build-natives.sh aether
+          bash scripts/build-natives.sh hev
+
+      - name: Build Psiphon, lyrebird and Xray (optional)
+        if: github.event_name == 'release' || inputs.full == true
+        env:
+          APP_PATCHLEVEL: ${{ steps.patch.outputs.level }}
+          AETHER_ALLOW_NO_PSIPHON: '1'
+        run: |
+          bash scripts/build-natives.sh psiphon || echo "psiphon skipped"
+          bash scripts/build-natives.sh pt      || echo "lyrebird skipped"
+          bash scripts/build-natives.sh xray
+
+      - name: Verify every engine carries this PATCHLEVEL
+        run: |
+          WANT="AETHER-BUILD-STAMP:${{ steps.patch.outputs.level }}"
+          fail=0
+          for so in app/src/main/jniLibs/*/libaether.so; do
+            if grep -qa -- "$WANT" "$so"; then
+              echo "OK   $so -> $WANT"
+            else
+              echo "::error file=$so::$so does not carry $WANT"
+              grep -ao 'AETHER-BUILD-STAMP:[0-9A-Za-z.-]*' "$so" | sort -u || true
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Verify the JNI bridge exports
+        run: |
+          NM="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          fail=0
+          for so in app/src/main/jniLibs/*/libaethertun.so; do
+            for sym in JNI_OnLoad \
+              Java_studio_cluvex_aether_core_TProxyService_TProxyStartService \
+              Java_studio_cluvex_aether_core_TProxyService_TProxyStopService \
+              Java_studio_cluvex_aether_core_TProxyService_TProxyGetStats; do
+              "$NM" --dynamic --defined-only "$so" | grep -qw "$sym" \
+                || { echo "::error file=$so::$so lacks $sym"; fail=1; }
+            done
+            echo "checked $so"
+          done
+          exit $fail
+
+      - name: Checksums
+        run: |
+          {
+            echo "### Native libraries, patch level ${{ steps.patch.outputs.level }}"
+            echo '```'
+            ( cd app/src/main/jniLibs && sha256sum */*.so | sort )
+            echo '```'
+          } | tee /tmp/sums.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload jniLibs
+        uses: actions/upload-artifact@v4
+        with:
+          name: jniLibs
+          path: app/src/main/jniLibs/
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ( cd app/src/main/jniLibs && zip -r "$GITHUB_WORKSPACE/jniLibs.zip" . )
+          gh release upload "${{ github.event.release.tag_name }}" jniLibs.zip --clobber
+
+  # The APK needs the keystore, so it only runs when the repository owns the
+  # secrets. Without them the native job above is still the source of truth.
+  apk:
+    name: Release APK
+    needs: native
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jniLibs
+          path: app/src/main/jniLibs
+
+      - name: Set up Android SDK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | sdkmanager --sdk_root="$SDK" --licenses > /dev/null || true
+          sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          printf 'sdk.dir=%s\n' "$SDK" > local.properties
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not set; the APK would not be signed."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          printf '%s\n' "$KEYSTORE_PROPERTIES" > keystore.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TvaVPN-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

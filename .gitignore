@@ -1,0 +1,33 @@
+# Build output
+build/
+app/build/
+.gradle/
+.kotlin/
+.local/
+*.iml
+.idea/
+
+# Native build trees (scripts/fetch-natives.sh recreates these; CI builds from them)
+.native/
+**/target/
+**/obj/
+
+# Prebuilt engine binaries: the CI workflow builds these from source every time.
+app/src/main/jniLibs/**/*.so
+
+# Secrets - never commit
+release.keystore
+*.keystore
+*.jks
+keystore.properties
+local.properties
+
+# Packaging output
+*.apk
+*.aab
+tvaVPN-source-*.zip
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

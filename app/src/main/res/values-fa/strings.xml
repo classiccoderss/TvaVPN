@@ -1,0 +1,1337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">tvaVPN</string>
+
+    <string name="advanced">تنظیمات پیشرفته</string>
+
+    <string name="protocol">پروتکل</string>
+    <string name="protocol_auto">هوشمند</string>
+    <string name="protocol_masque">⁨MASQUE⁩</string>
+    <string name="protocol_wireguard">⁨WireGuard⁩</string>
+    <string name="protocol_gool">وارپ×۲</string>
+
+    <string name="scan_mode">حالت اسکن</string>
+    <string name="scan_turbo">توربو</string>
+    <string name="scan_balanced">متعادل</string>
+    <string name="scan_thorough">دقیق</string>
+    <string name="scan_stealth">مخفی</string>
+    <string name="scan_ironclad">زره‌پوش</string>
+
+    <string name="ip_version">نسخه ⁨IP⁩</string>
+    <string name="ip_v4">⁨IPv4⁩</string>
+    <string name="ip_v6">⁨IPv6⁩</string>
+    <string name="ip_both">هر دو</string>
+
+    <string name="quick_reconnect">اتصال مجدد سریع</string>
+    <string name="quick_reconnect_desc">بعد از قطعی، سریع‌تر وصل شو</string>
+    <string name="masque_http2">‏⁨MASQUE⁩ روی ⁨HTTP/2⁩</string>
+    <string name="masque_http2_desc">استفاده از ⁨HTTP/2⁩ برای انتقال ⁨MASQUE⁩</string>
+
+    <string name="state_idle">قطع شده</string>
+    <string name="state_launching">در حال راه‌اندازی هسته…</string>
+    <string name="state_connecting">در حال اتصال…</string>
+    <string name="state_connected">متصل</string>
+    <string name="state_reconnecting">در حال اتصال مجدد…</string>
+    <string name="state_disconnecting">در حال قطع…</string>
+    <string name="fgs_start_blocked">سرویس VPN همین الان اجازهٔ شروع نگرفت. لطفاً برنامه را دوباره باز کن و وصل شو.</string>
+    <string name="state_error">اتصال ناموفق بود</string>
+
+    <string name="tap_to_connect">برای اتصال امن لمس کنید</string>
+    <string name="tap_to_disconnect">برای قطع لمس کنید</string>
+    <string name="secure_via">تونل امن از طریق %1$s</string>
+    <string name="reconnect_attempt">تلاش %1$d از %2$d</string>
+
+    <string name="notif_channel">وضعیت ⁨VPN⁩</string>
+    <string name="notif_channel_desc">وضعیت اتصال tvaVPN را نشان می‌دهد</string>
+    <string name="notif_title">tvaVPN</string>
+    <string name="notif_action_disconnect">قطع اتصال</string>
+
+    <string name="err_engine_timeout">هسته نتوانست پراکسی محلی را به‌موقع باز کند.</string>
+    <string name="err_engine_died">هسته به‌طور غیرمنتظره متوقف شد.</string>
+    <string name="err_proxy_ports">پورت‌های پراکسی محلی باز نشدند — احتمالاً برنامهٔ دیگری از آن‌ها استفاده می‌کند.</string>
+
+    <!-- Connection meta: IP + flag + timer -->
+    <string name="ip_your_label">آی‌پی شما</string>
+    <string name="ip_server_label">آی‌پی سرور</string>
+    <string name="ip_checking">در حال بررسی آی‌پی…</string>
+    <string name="ip_unavailable">آی‌پی در دسترس نیست</string>
+    <string name="connected_for">مدت اتصال</string>
+
+    <!-- Diagnostics panel -->
+    <string name="diag_title">عیب‌یابی و لاگ‌ها</string>
+    <string name="diag_subtitle">وضعیت زنده‌ی همه‌ی بخش‌های تونل</string>
+    <string name="diag_run">اجرای تست</string>
+    <string name="diag_copy">کپی لاگ‌ها</string>
+    <string name="diag_clear">پاک کردن</string>
+    <string name="diag_copied">لاگ‌ها در کلیپ‌بورد کپی شد</string>
+    <string name="diag_all_ok">همه‌ی بررسی‌ها موفق بود — ترافیک باید برقرار باشد</string>
+    <string name="diag_problem">مشکلی شناسایی شد — بررسی ناموفق را ببینید</string>
+    <string name="diag_idle">برای بررسی اتصال، تست را اجرا کنید</string>
+    <string name="diag_empty_logs">هنوز لاگی نیست. متصل شوید یا تست را اجرا کنید.</string>
+    <!-- 1.2.9-r3 (ممیزی بخش ۶): لاگی که اشتراک‌گذاری عمومی‌اش بی‌خطر است. -->
+    <string name="diag_copy_redacted">کپی لاگ بدون آدرس‌ها (بی‌خطر برای اشتراک)</string>
+    <string name="diag_copied_redacted">لاگ پاک‌سازی‌شده کپی شد — آی‌پی‌ها و شناسه‌ها حذف شدند</string>
+    <string name="diag_log_sealed">لاگی که روی این دستگاه نگه داشته می‌شود با کلید همین دستگاه رمزنگاری شده است.</string>
+
+    <!-- لاگ رویدادها (AppLog): رویدادهای قدم‌به‌قدمِ کل برنامه (نه لاگ تونل/اتصال
+         بالا) - یک ردیف مستقل در تنظیمات، نه مخصوص یک صفحه‌ی خاص. اسمش «لاگ
+         رویدادها» گذاشته شد، نه «لاگ برنامه»: هم با اسم خود برنامه قاطی
+         می‌شد، هم با «عیب‌یابی و لاگ‌ها»ی بالا اشتباه گرفته می‌شد؛ این اسم
+         دقیقاً همونیه که نشون می‌ده. -->
+    <string name="applog_nav_title">لاگ‌های برنامه</string>
+    <string name="applog_nav_desc">هر چی تو کل برنامه اتفاق افتاده - باز شدن برنامه، وارد کردن کانفیگ، آپدیت، ورود تیم، اشتراک‌گذاری و بقیه‌ی بخش‌ها (جدا از لاگ اتصال)</string>
+    <string name="applog_title">لاگ‌های برنامه</string>
+    <string name="applog_show_more">نمایش %1$d مورد قدیمی‌تر</string>
+    <string name="applog_copy">کپی لاگ</string>
+    <string name="applog_copied">لاگ در کلیپ‌بورد کپی شد</string>
+    <string name="applog_empty">هنوز چیزی ثبت نشده</string>
+    <!-- کنسول لاگ به صفحه‌ی مستقل خودش منتقل شد تا زیر بررسی‌ها و دکمه‌ها گم نشود
+         و دکمه‌های کپی راحت‌تر پیدا شوند. -->
+    <string name="diag_view_logs">نمایش کامل لاگ</string>
+    <string name="diag_logs_title">لاگ‌ها</string>
+    <plurals name="diag_log_lines_count">
+        <item quantity="one">%1$d خط لاگ</item>
+        <item quantity="other">%1$d خط لاگ</item>
+    </plurals>
+
+    <!-- About panel -->
+    <string name="about_title">درباره</string>
+    <string name="about_subtitle">نسخه، پیوندها و اطلاعات بیلد</string>
+    <string name="about_version">نسخه %1$s</string>
+    <string name="about_own_title">tvaVPN — classic coders</string>
+    <string name="about_telegram_button">باز کردن کانال تلگرام ⁨@ClassicDevs⁩</string>
+    <string name="about_own_note">این نسخه از برنامه</string>
+    <string name="menu_open">باز کردن منو</string>
+
+    <!-- Quick Settings tile -->
+    <string name="qs_tile_label">tvaVPN</string>
+
+    <!-- Share VPN panel -->
+    <string name="share_title">اشتراک‌گذاری ⁨VPN⁩</string>
+    <string name="share_subtitle">استفاده از این گوشی به‌عنوان پراکسی برای لپ‌تاپ یا گوشی دیگر</string>
+    <string name="share_toggle">اشتراک‌گذاری در این شبکه</string>
+    <string name="share_toggle_desc">یک پراکسی محلی باز می‌کند که دستگاه‌های روی همین وای‌فای یا هات‌اسپات می‌توانند استفاده کنند</string>
+    <string name="share_http_label">پراکسی ⁨HTTP⁩ — در تنظیمات پراکسی سیستم وارد کنید</string>
+    <string name="share_socks_label">پراکسی ⁨SOCKS5⁩ — برای برنامه‌هایی که ⁨SOCKS⁩ پشتیبانی می‌کنند</string>
+    <string name="share_copy">کپی آدرس</string>
+    <string name="share_copied">آدرس کپی شد</string>
+    <string name="share_need_connect">اول ⁨VPN⁩ را وصل کنید — اشتراک‌گذاری، دستگاه‌های دیگر را از طریق تونل همین گوشی عبور می‌دهد.</string>
+    <string name="share_starting">در حال راه‌اندازی اشتراک‌گذاری… اگر بیش از چند ثانیه طول کشید، سوییچ را خاموش و دوباره روشن کنید.</string>
+    <string name="share_need_wifi">برای اشتراک‌گذاری به وای‌فای وصل شوید یا هات‌اسپات را روشن کنید.</string>
+    <string name="share_howto">در دستگاه دیگر (روی همان شبکه)، تنظیمات پراکسی را باز کنید و یکی از این آدرس‌ها را وارد کنید:</string>
+    <string name="share_warning">فقط دستگاه‌هایی از همین شبکهٔ محلی که نام کاربری و رمز زیر را وارد کنند می‌توانند از پراکسی استفاده کنند. ترافیک آن‌ها هم با آی‌پی خروجی شما بیرون می‌رود، پس فقط با دستگاه‌های مورد اعتماد به اشتراک بگذارید.</string>
+    <!-- 1.2.9-r3 (ممیزی F-5): شنونده‌های اشتراکی، کلاینت‌های راه دور را احراز هویت می‌کنند. -->
+    <string name="share_auth_note">دستگاه دیگر باید با این مشخصات به پراکسی وارد شود:</string>
+    <string name="share_user_label">نام کاربری پراکسی</string>
+    <string name="share_pass_label">رمز پراکسی</string>
+    <string name="share_pass_rotate">ساخت رمز جدید</string>
+    <string name="share_pass_rotated">رمز جدید پراکسی ساخته شد</string>
+
+    <string name="traffic_download">دانلود</string>
+    <string name="traffic_upload">آپلود</string>
+    <string name="traffic_total">مجموع %1$s</string>
+
+    <!-- مبهم‌سازی (امنزیا) -->
+    <string name="noize_title">مبهم‌سازی (امنزیا)</string>
+    <string name="noize_desc">تزریق بسته‌های زائد و دست‌دادن جعلی ��ا ⁨DPI⁩ نتواند تونل را شناسایی کند</string>
+    <string name="noize_off">خاموش</string>
+    <string name="noize_light">سبک</string>
+    <string name="noize_firewall">فایروال</string>
+    <string name="noize_balanced">متعادل</string>
+    <string name="noize_gfw">⁨GFW⁩</string>
+    <string name="noize_aggressive">تهاجمی</string>
+
+    <!-- انتخاب اندپوینت / رنج دستی -->
+    <string name="endpoint_mode">اندپوینت</string>
+    <string name="endpoint_auto">اسکن خودکار</string>
+    <string name="endpoint_peer">آی‌پی دستی</string>
+    <string name="endpoint_range">رنج دلخواه</string>
+    <string name="manual_peer_label">اندپوینت (⁨ip:port⁩)</string>
+    <string name="manual_peer_hint">مثال: 162.159.192.1:443</string>
+    <string name="manual_range_label">رنج(های) آی‌پی برای اسکن</string>
+    <string name="manual_range_hint">مثال: 8.6.112.0/24, 188.114.96.0/24</string>
+    <string name="manual_range_help">موتور فقط رنجی را که وارد می‌کنید اسکن می‌کند. فرمت‌های 8.6.112.⁨x⁩ یا 8.6.112.0/24 یا یک آی‌پی تکی پذیرفته می‌شود. چند رنج را با ویرگول جدا کنید.</string>
+
+    <!-- تنظیم انتقال -->
+    <string name="keepalive_label">‏⁨Keepalive⁩ (ثانیه)</string>
+    <string name="keepalive_default">پیش‌فرض</string>
+    <string name="fragment_title">تکه‌تکه‌سازی ⁨TLS⁩</string>
+    <string name="fragment_desc">تقسیم دست‌دادن ⁨TLS⁩ برای عبور از ⁨DPI⁩</string>
+    <string name="ech_title">⁨Encrypted Client Hello⁩</string>
+    <string name="ech_desc">پنهان‌کردن نام مقصد (⁨SNI⁩) از ⁨DPI⁩</string>
+    <string name="mtu_label">⁨MTU⁩</string>
+    <string name="mtu_desc">مقادیر کمتر (۱۲۸۰) روی دیتای موبایل امن‌تر است</string>
+
+    <!-- حالت پراکسی + اسپلیت تانل -->
+    <string name="proxy_mode_title">حالت پراکسی (بدون ⁨VPN⁩ سیستمی)</string>
+    <string name="proxy_mode_desc">به‌جای عبور کل دستگاه، یک پراکسی محلی ⁨SOCKS5/HTTP⁩ اجرا می‌کند</string>
+    <string name="proxy_endpoints_hint">آدرس‌های ثابت — یکی از این‌ها را در تنظیمات پراکسی برنامهٔ موردنظر وارد کنید:</string>
+    <string name="proxy_socks_label">پراکسی ⁨SOCKS5⁩</string>
+    <string name="proxy_http_label">پراکسی ⁨HTTP⁩</string>
+    <string name="split_mode">تونل تفکیکی</string>
+    <string name="split_off">خاموش</string>
+    <string name="split_include">فقط انتخاب‌شده‌ها</string>
+    <string name="split_exclude">به‌جز انتخاب‌شده‌ها</string>
+    <string name="split_select_apps">انتخاب برنامه‌ها (%1$d)</string>
+    <string name="apps_dialog_title">انتخاب برنامه‌ها</string>
+    <string name="apps_search_hint">جستجوی برنامه‌ها</string>
+    <string name="apps_done">تمام</string>
+    <string name="apps_loading">در حال بارگذاری برنامه‌ها…</string>
+    <string name="section_transport">انتقال و ضد-⁨DPI⁩</string>
+    <string name="section_routing">مسیریابی</string>
+
+    <!-- گیت آمادگی + بازنشانی تنظیمات (v1.2.1) -->
+    <string name="state_verifying">در حال بررسی سلامت اتصال…</string>
+    <string name="state_analyzing">در حال تحلیل شبکه (اتصال هوشمند)…</string>
+    <string name="err_auto_failed">اتصال هوشمند همهٔ راهبردها را امتحان کرد اما هیچ‌کدام روی این شبکه متصل نشد. یک پروتکل را دستی انتخاب کنید.</string>
+    <string name="err_protocol_failed">این پروتکل حتی با مبهم‌سازی هم روی این شبکه متصل نشد. حالت هوشمند یا پروتکل دیگری را امتحان کنید.</string>
+    <string name="err_selftest">تونل برقرار شد اما تست انتهابهانتها ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="section_reset">بازنشانی</string>
+    <string name="reset_settings">بازگرداندن همهٔ تنظیمات به پیش‌فرض</string>
+    <string name="reset_done">تنظیمات به حالت اولیه برگشت</string>
+
+    <!-- آپدیت داخل برنامه (v1.2.1) -->
+    <!-- ۱.۲.۲: رشته‌های به‌روزرسانی درون‌برنامه‌ای همراه با خود ماژول حذف شدند.
+         از این پس به‌روزرسانی فقط از صفحهٔ رسمی و امضاشدهٔ Release در گیت‌هاب. -->
+
+    <!-- انتخاب لوکیشن (جدید در ۱.۲.۲) -->
+
+    <!-- درباره: نسخهٔ هسته (همتای نسخهٔ ویندوز) -->
+    <string name="about_core_version">نسخهٔ هسته (⁨Core⁩) %1$s</string>
+    <string name="about_patch_level">نسخهٔ بیلد: %1$s</string>
+    <!-- 1.2.9-r3 (کاهش ریسک F-1): آیا این همان بیلدی است که منتشر شده؟ -->
+
+    <!-- قابلیت‌های هستهٔ ۱.۵.۰ -->
+    <string name="section_zerotrust">‏⁨Zero Trust⁩ (سازمانی)</string>
+    <string name="team_auth_label">روش عضویت</string>
+    <string name="team_auth_off">خاموش</string>
+    <string name="team_auth_service">توکن سرویس</string>
+    <string name="team_auth_email">کد ایمیلی</string>
+    <string name="team_auth_token">توکن عضویت</string>
+    <string name="team_auth_desc">اتصال به یک سازمان ⁨Cloudflare Zero Trust⁩ به‌جای ⁨WARP⁩ شخصی. برای استفادهٔ معمولی خاموش بماند.</string>
+    <string name="team_label">نام تیم</string>
+    <string name="team_hint">⁨acme⁩</string>
+    <string name="team_help">فقط نام؛ مثلاً ⁨acme⁩ یعنی ⁨acme.cloudflareaccess.com⁩</string>
+    <string name="access_id_label">شناسهٔ کلاینت</string>
+    <string name="access_secret_label">کلید محرمانه</string>
+    <string name="access_email_label">ایمیل سازمانی</string>
+    <string name="access_token_label">توکن عضویت</string>
+    <string name="access_secret_help">رمزنگاری‌شده با کلید سخت‌افزاری ذخیره می‌شود و هرگز به‌صورت آرگومان خط فرمان به هسته داده نمی‌شود.</string>
+    <string name="gateway_title">استفاده از ⁨Gateway⁩ سازمان</string>
+    <string name="gateway_desc">ترافیک ⁨HTTP/HTTPS⁩ را از پروکسی فیلترینگ سازمان عبور می‌دهد. یک پرش اضافه می‌کند و سازمان می‌تواند مرور شما را ثبت کند؛ جز در صورت نیاز خاموش بماند.</string>
+
+    <string name="section_routes">قواعد مسیریابی</string>
+    <string name="route_block_label">هرگز وصل نشو (بلاک)</string>
+    <string name="route_block_hint">⁨ads.example.com, port:25⁩</string>
+    <string name="route_direct_label">بدون تونل (مستقیم)</string>
+    <string name="bypass_iran_title">بای‌پس سایت‌های ایرانی</string>
+    <string name="bypass_iran_desc">سایت‌های ایرانی (⁨.ir⁩ و رنج آی‌پی ایران) مستقیم و بدون تونل باز می‌شوند. هنگام اشتراک‌گذاری غیرفعال است.</string>
+    <string name="block_ads_title">حذف تبلیغات و ردیاب‌ها</string>
+    <string name="block_ads_desc">دامنه‌های تبلیغاتی و ردیاب مسدود می‌شوند (لیست ⁨HaGeZi Light⁩، به‌روزرسانی هفتگی از داخل تونل).</string>
+    <string name="route_direct_hint">⁨private, bank.example.com⁩</string>
+    <string name="routes_help">با کاما جدا کنید. پشتیبانی از ⁨example.com⁩ و ⁨full⁩: و ⁨keyword⁩: و ⁨regexp⁩: و 10.0.0.0/8 و ⁨port:25⁩ و ⁨private⁩. ابتدا بلاک بررسی می‌شود، سپس مستقیم.</string>
+
+    <string name="dns_label">‏⁨DNS⁩ داخل تونل</string>
+    <string name="dns_hint">1.1.1.1, 1.0.0.1</string>
+    <string name="dns_help">برای مقدار پیش‌فرض هسته (1.1.1.1, 1.0.0.1) خالی بگذارید. ورودی‌های نامعتبر نادیده گرفته می‌شوند.</string>
+    <!-- Feature merge: widget, onboarding, ping, crash report -->
+    <string name="widget_desc">اتصال یا قطع ⁨tvaVPN⁩ با یک لمس</string>
+    <string name="widget_toggle_desc">تغییر وضعیت اتصال</string>
+    <string name="ping_label">پینگ</string>
+    <string name="ping_measuring">در حال اندازه‌گیری…</string>
+    <string name="ping_unavailable">ناموجود</string>
+    <string name="ping_hint">برای اندازه‌گیری دوباره لمس کنید</string>
+    <string name="onboarding_skip">رد کردن</string>
+    <string name="onboarding_next">بعدی</string>
+    <string name="onboarding_start">شروع</string>
+    <string name="onboarding_title_1">به ⁨tvaVPN⁩ خوش آمدید</string>
+    <string name="onboarding_body_1">تانل سریع و امن برای عبور از سانسور. با یک لمس از طریق ⁨MASQUE⁩، ⁨WireGuard⁩ یا وارپ×۲ متصل شوید.</string>
+    <string name="onboarding_title_2">انتخاب هوشمند پروتکل</string>
+    <string name="onboarding_body_2">حالت هوشمند شبکه شما را بررسی می‌کند و پروتکلی را انتخاب می‌کند که واقعاً کار می‌کند، در صورت نیاز با مبهم‌سازی ضد ⁨DPI⁩.</string>
+    <string name="onboarding_title_3">حریم خصوصی از همان ابتدا</string>
+    <string name="onboarding_body_3">بدون حساب کاربری، بدون لاگ، بدون ردیاب. اندروید در اولین اتصال اجازه ⁨VPN⁩ می‌خواهد؛ این سیستم است که کنترل را به شما می‌دهد.</string>
+    <string name="crash_title">‏⁨tvaVPN⁩ به‌طور غیرمنتظره متوقف شد</string>
+    <string name="crash_subtitle">جزئیات زیر توسط کنترل‌کننده خرابی ذخیره شده است. می‌توانید آن را در گزارش خطا کپی کنید.</string>
+    <string name="crash_copy">کپی جزئیات</string>
+    <string name="crash_copied">کپی شد</string>
+    <string name="crash_dismiss">بستن</string>
+    <!-- 1.2.4 -->
+    <string name="section_security">امنیت و پایداری</string>
+    <string name="kill_switch_title">کیل سوییچ</string>
+    <string name="kill_switch_desc">در صورت قطع غیرمنتظره تونل، کل ترافیک مسدود می‌شود تا هیچ نشتی خارج از ⁨VPN⁩ رخ ندهد</string>
+    <string name="strict_kill_switch_title">کیل سوییچ سخت‌گیرانه</string>
+    <string name="strict_kill_switch_desc">حتی پس از قطع دستی هم مسدودسازی ادامه می‌یابد تا زمانی که خودتان آن را لغو کنید</string>
+    <string name="state_killswitch">کیل سوییچ فعال است - ترافیک مسدود شد</string>
+    <string name="ipv6_leak_title">محافظت در برابر نشت ⁨IPv6⁩</string>
+    <string name="ipv6_leak_desc">ترافیک ⁨IPv6⁩ نیز از داخل تونل عبور می‌کند</string>
+    <string name="smart_reconnect_title">اتصال مجدد هوشمند</string>
+    <string name="smart_reconnect_desc">پس از تعداد مشخصی تلاش ناموفق، متوقف شده و خطا گزارش می‌شود</string>
+    <string name="reconnect_limit_label">حداکثر تلاش‌های اتصال مجدد</string>
+    <string name="section_engine_tuning">تنظیمات پیشرفته هسته</string>
+    <string name="fragment_size_label">بازه اندازه فرگمنت</string>
+    <string name="fragment_size_hint">16-32</string>
+    <string name="fragment_delay_label">بازه تاخیر فرگمنت (میلی‌ثانیه)</string>
+    <string name="fragment_delay_hint">2-10</string>
+    <string name="fragment_range_invalid">یک عدد یا بازه‌ای مانند ۱۶-۳۲ بنویسید؛ هر چیز دیگری را موتور نادیده می‌گیرد.</string>
+    <string name="fragment_preset_title">شدت قطعه‌بندی</string>
+    <string name="fragment_preset_default">پیش‌فرض</string>
+    <string name="fragment_preset_default_desc">قطعه‌بندی داخلی خود موتور. نقطهٔ شروع خوبیه؛ فقط اگر سایت‌ها هنوز باز نمی‌شوند، یکی از گزینه‌های قوی‌تر زیر را امتحان کنید.</string>
+    <string name="fragment_preset_light">سبک</string>
+    <string name="fragment_preset_light_desc">قطعه‌های کوچک و سریع. روی شبکه‌هایی با فیلترینگ خفیف اول همین را امتحان کنید.</string>
+    <string name="fragment_preset_balanced">متعادل</string>
+    <string name="fragment_preset_balanced_desc">یک حد میانهٔ معقول برای بیشتر شبکه‌های با فیلترینگ سخت‌گیرانه.</string>
+    <string name="fragment_preset_aggressive">قوی</string>
+    <string name="fragment_preset_aggressive_desc">قطعه‌های بزرگ‌تر با فاصلهٔ بیشتر بین‌شان. کندتر است ولی از فیلترینگ سخت‌تر هم رد می‌شود. اگر «متعادل» هم مسدود شد، این را امتحان کنید.</string>
+    <string name="fragment_preset_custom">سفارشی</string>
+    <string name="fragment_preset_custom_desc">بازهٔ دقیق اندازه و تأخیر قطعه، برای کسی که از قبل می‌داند چه عددی بگذارد.</string>
+    <string name="no_data_check_title">بدون بررسی داده</string>
+    <string name="no_data_check_desc">رد کردن بررسی سرتاسری داده پس از اتصال</string>
+    <string name="tls_groups_label">گروه‌های ⁨TLS⁩</string>
+    <string name="tls_groups_hint">⁨X25519:P-256⁩</string>
+    <string name="validate_secs_label">ثانیه‌های اعتبارسنجی (0 = پیش‌فرض)</string>
+    <string name="reconnect_secs_label">ثانیه‌های اتصال مجدد (0 = پیش‌فرض)</string>
+    <string name="secs_hint">0</string>
+    <string name="no_profile_retry_title">بدون تلاش مجدد پروفایل</string>
+    <string name="no_profile_retry_desc">عدم بازگشت به پروفایل‌های جایگزین ⁨WireGuard⁩</string>
+    <string name="core_log_level_label">سطح لاگ هسته</string>
+    <string name="blocked_select_apps">اپ‌های مسدودشده (%1$d)</string>
+    <string name="blocked_apps_desc">اپ‌های مسدودشده هنگام روشن بودن ⁨VPN⁩ هیچ دسترسی به اینترنت ندارند. پل فیلتر داخلی فعال می‌شود.</string>
+    <!-- 1.2.4 -->
+    <string name="meta_protocol">پروتکل</string>
+    <string name="meta_latency">تأخیر</string>
+
+    <!-- قابلیت‌های هستهٔ 1.7.0 حفظ‌شده در نسخهٔ ۱.۲.۷ -->
+    <string name="route_sniff_title">تطبیق قواعد دامنه در پشت تونل</string>
+    <string name="route_sniff_desc">نام سایت را از دست‌دادن اولیهٔ ⁨TLS/HTTP⁩ می‌خواند تا قواعد دامنهٔ بالا در اندروید هم کار کنند؛ چون در غیر این صورت موتور فقط یک آی‌پی می‌بیند.</string>
+    <string name="route_sniff_ms_label">مدت انتظار برای نام (میلی‌ثانیه)</string>
+    <string name="route_sniff_ms_hint">400</string>
+    <string name="section_upstream">پراکسی بالادست (زنجیره‌سازی)</string>
+    <string name="upstream_label">پراکسی بالادست</string>
+    <string name="upstream_hint">⁨socks5://127.0.0.1:1080⁩</string>
+    <string name="upstream_help">اتصال را از دل پراکسی‌ای که همین حالا روی گوشی اجراست بیرون می‌برد. آدرس ⁨socks5://host:port⁩ همهٔ پروتکل‌ها را حمل می‌کند؛ ⁨http://host:port⁩ فقط ⁨MASQUE⁩ روی ⁨HTTP/2⁩ را که خودِ برنامه برایتان فعال می‌کند. نام کاربری و گذرواژه را می‌توانید به شکل ⁨user:pass@host:port⁩ بنویسید؛ این مقدار به‌صورت محرمانه به موتور داده می‌شود و هرگز در خط فرمان آن قرار نمی‌گیرد. برای اتصال مستقیم خالی بگذارید.</string>
+    <string name="reprovision_title">جایگزینی شناسهٔ ردشده</string>
+    <string name="reprovision_desc">اگر کلادفلر شناسهٔ ذخیره‌شدهٔ دستگاه را نپذیرد، به‌جای نگه‌داشتن تونلی که وصل می‌شود اما ترافیکی عبور نمی‌دهد، به‌صورت خودکار شناسهٔ تازه ثبت می‌کند.</string>
+    <!-- ۱.۲.۷: نمایشگر انیمیشنی قدرت پینگ در اسلاید تأخیر -->
+    <string name="meta_ping_strength">قدرت پینگ</string>
+    <string name="ping_quality_excellent">عالی</string>
+    <string name="ping_quality_good">خوب</string>
+    <string name="ping_quality_fair">متوسط</string>
+    <string name="ping_quality_poor">ضعیف</string>
+    <string name="ping_quality_measuring">در حال اندازه‌گیری</string>
+    <string name="ping_quality_offline">متصل نیست</string>
+
+    <!-- ۱.۲.۷: صفحهٔ تنظیمات، انتخاب زبان در خود برنامه و بودجهٔ اندپوینت کش‌شده -->
+    <string name="settings_hero_title">تونل شما</string>
+    <string name="settings_status_ready">آماده‌ی ویرایش</string>
+    <string name="settings_status_locked">در حین اتصال قفل است</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_subtitle">اتصال، برنامه‌ها، امنیت و عیب‌یابی</string>
+    <string name="settings_locked_hint">برای تغییر تنظیمات تونل ابتدا قطع کنید؛ این مقادیر هنگام اجرای موتور به آن داده می‌شوند.</string>
+    <string name="action_cancel">انصراف</string>
+
+    <string name="cat_group_tunnel">تونل</string>
+    <string name="cat_group_device">این دستگاه</string>
+    <string name="cat_group_app">برنامه</string>
+    <string name="cat_group_tuning">تنظیم دقیق</string>
+    <string name="cat_group_antidpi">ضد ⁨DPI⁩</string>
+    <string name="cat_group_recovery">بازیابی</string>
+    <string name="section_core">هسته</string>
+
+    <string name="cat_connection">اتصال</string>
+    <string name="cat_connection_desc">بک‌اند شبکه، کشور خروجی، پروتکل، نام سرورها و اسکن</string>
+    <string name="cat_transport_desc">مبهم‌سازی، اندپوینت، ⁨MTU⁩، اثر انگشت ⁨TLS⁩ و ضد ⁨DPI⁩</string>
+    <string name="cat_dns_routing">‏⁨DNS⁩ و قواعد مسیریابی</string>
+    <string name="cat_dns_routing_desc">سرورهای ⁨DNS⁩ داخل تونل، فهرست مسدود و عبور مستقیم</string>
+    <string name="cat_upstream_desc">اتصال از دل پراکسی‌ای که همین حالا روی گوشی اجراست</string>
+    <string name="cat_apps">برنامه‌ها و پراکسی</string>
+    <string name="cat_apps_desc">حالت پراکسی، تانل تقسیم‌شده و برنامه‌های مسدود</string>
+    <string name="cat_security_desc">کیل‌سوییچ، محافظت از نشت ⁨IPv6⁩ و اتصال مجدد</string>
+    <string name="cat_engine_desc">زمان‌سنجی‌ها، گروه‌های ⁨TLS⁩، دست‌دهی و سطح لاگ هسته</string>
+    <string name="cat_zerotrust_desc">عضویت در سازمان ⁨Cloudflare Zero Trust⁩</string>
+    <string name="cat_appearance_desc">انتخاب فارسی یا انگلیسی، یا پیروی از گوشی</string>
+
+    <string name="backend_label">بک‌اند شبکه</string>
+    <string name="backend_help_aether">یک هاپ از موتور tvaVPN/⁨WARP⁩ همراه برنامه. سریع‌ترین حالت.</string>
+    <string name="backend_help_chained">دو هاپ: اول tvaVPN وصل می‌شود، بعد سایفون از داخل آن تونل می‌زند. آی‌پی خروجی شما به سایفون تغییر می‌کند، پس سایت‌هایی که آدرس‌های tvaVPN/⁨WARP⁩ را بلاک می‌کنند باز می‌شوند.</string>
+    <string name="exit_country_label">کشور خروجی</string>
+    <string name="exit_help_aether">tvaVPN/⁨WARP⁩ خودش خروجی ⁨anycast⁩ را انتخاب می‌کند.</string>
+    <string name="exit_help_aether_choice">یک کشور انتخاب کن و هر بار که با gool وصل شوی از همان‌جا خارج می‌شوی، از مسیر ⁨NAT64⁩ موتور. حالت هوشمند و بقیهٔ پروتکل‌ها انتخاب خودشان را نگه می‌دارند و این کشور را نادیده می‌گیرند، پس با انتخاب کشور از حالت هوشمند بیرون نمی‌آیی. ⁨NAT64⁩ عمومی فقط در هلند، بریتانیا، فنلاند و آمریکا هست. «خودکار» نزدیک‌ترین خروجی را نگه می‌دارد.</string>
+    <string name="exit_help_psiphon">سایفون این را یک فیلتر سخت‌گیرانه می‌داند. اگر نتواند در آن کشور وصل شود، برنامه به‌صورت خودکار با خروجی خودکار دوباره تلاش می‌کند.</string>
+
+    <string name="fast_endpoint_title">فقط اندپوینت سریع را دوباره استفاده کن</string>
+    <string name="fast_endpoint_desc">اتصال مجدد سریع برای آخرین اندپوینتی که کار کرده بود اسکن را رد می‌کند. با روشن بودن این گزینه، سرعت آن هم سنجیده می‌شود و اندپوینت کند با یک اسکن تازه جایگزین می‌شود، به‌جای آنکه سرعت دانلود و آپلود شما تا آخر آن نشست نصف بماند.</string>
+
+    <string name="language_title">زبان</string>
+    <string name="language_desc">روی کل برنامه اعمال می‌شود؛ شامل نوتیفیکیشن، تایل تنظیمات سریع و ویجت صفحهٔ اصلی. فارسی چیدمان را راست‌چین می‌کند.</string>
+    <string name="language_system">پیروی از گوشی</string>
+    <string name="language_english">⁨English⁩</string>
+    <string name="language_persian">فارسی</string>
+
+    <string name="reset_confirm_title">همهٔ تنظیمات بازنشانی شود؟</string>
+    <string name="reset_confirm_body">هر تنظیمی به حالت پیش‌فرض برمی‌گردد؛ شامل رنج‌های اندپوینت، قواعد مسیریابی و اطلاعات عضویت سازمانی.</string>
+    <string name="reset_confirm_ok">بازنشانی</string>
+    <!-- =================================================================
+         ‏۱.۲.۹ - قابلیت‌های هوش مصنوعی Gemini.
+         هر کلید این بخش باید در values/strings.xml هم وجود داشته باشد.
+         ================================================================= -->
+
+    <!-- کلید -->
+    <string name="a11y_connect">اتصال</string>
+    <string name="a11y_disconnect">قطع اتصال</string>
+    <string name="a11y_cancel_connecting">لغو اتصال</string>
+    <string name="a11y_back">بازگشت</string>
+    <string name="settings_ask_ai_cd">بپرس از هوش مصنوعی دربارهٔ %1$s</string>
+    <string name="settings_ask_ai_prompt">تنظیم «%1$s» رو توضیح بده: این چیه، چیکار می‌کنه، و من باید از چه مقداری استفاده کنم؟</string>
+    <string name="a11y_show_password">نمایش رمز عبور</string>
+    <string name="a11y_hide_password">پنهان کردن رمز عبور</string>
+    <string name="a11y_show_value">نمایش مقدار</string>
+    <string name="a11y_hide_value">پنهان کردن مقدار</string>
+    <string name="a11y_copy_value">کپی %1$s</string>
+    <string name="a11y_select_message">انتخاب پیام</string>
+
+    <!-- مدل‌ها -->
+
+    <!-- رفتار -->
+
+    <!-- چت -->
+
+    <!-- شیت توضیح -->
+
+    <!-- مشاور تنظیمات -->
+
+    <!-- پیشنهادها -->
+
+    <!-- شرط‌های استفاده از هوش مصنوعی -->
+
+    <!-- خطاها -->
+
+    <!-- توضیح شفاف -->
+
+    <!-- ===== افزوده‌های هوش مصنوعی در ۱.۲.۹ ========================= -->
+    <!-- 1.4.0-r5: راهنمای هر مدل در انتخابگر مدل -->
+
+    <!-- Tor (1.3.0, engine core 2.0.0) -->
+    <string name="protocol_mim">⁨MASQUE×2⁩</string>
+    <string name="state_tor_bootstrap">در حال ساخت مدارهای تور…</string>
+    <string name="state_tor_bootstrap_pct">در حال رسیدن به شبکهٔ تور… %1$d%%</string>
+    <string name="state_tor_bridges">تور بلاک شده است — تلاش با پل‌ها…</string>
+    <string name="err_tor_blocked">تور در %1$d%% متوقف شد و نتوانست به شبکهٔ تور برسد. این همان چیزی است که یک شبکهٔ فیلترکنندهٔ تور تولید می‌کند. در تنظیمات → تور پل‌ها را روشن کنید، یا از حالت tvaVPN → تور استفاده کنید: در آن حالت تور از داخل تونل برقرار می‌شود و اپراتور نه آن را می‌بیند و نه می‌تواند بلاکش کند.</string>
+    <string name="err_tor_no_progress">موتور اجرا شد اما تور هیچ پیشرفتی به‌سوی شبکهٔ تور گزارش نکرد. از برقرار بودن اینترنت مطمئن شوید و سپس حالت tvaVPN → تور را امتحان کنید که تور را داخل تونل می‌سازد.</string>
+    <string name="err_tor_no_stream">تور به شبکه رسید اما هیچ اتصالی از داخل آن باز نشد. دوباره تلاش کنید — و اگر تکرار شد از حالت tvaVPN → تور استفاده کنید.</string>
+    <string name="err_tor_bootstrap">تور نتوانست به‌موقع به شبکهٔ تور برسد. در شبکه‌ای که تور را بلاک می‌کند، از حالت tvaVPN → تور استفاده کنید: اتصال در این حالت داخل تونل ساخته می‌شود و قابل بلاک شدن نیست.</string>
+    <string name="backend_help_tor">تور به تنهایی، بدون تونل tvaVPN. خروجی شما یک گره خروجی تور است و ترافیک از سه رله می‌گذرد: کندترین و خصوصی‌ترین حالت. اینجا تور باید خودش به شبکهٔ تور برسد، پس اگر بلاک باشد از پل استفاده می‌کند.</string>
+    <string name="backend_help_aether_tor">دو هاپ: اول tvaVPN وصل می‌شود، بعد تور داخل همان تونل ساخته می‌شود. شبکه‌ای که در آن هستید فقط ترانسپورت مخفی‌شدهٔ tvaVPN را می‌بیند، هرگز تور را — پس هر جا تور بلاک است، این حالت را انتخاب کنید. خروجی شما گره خروجی تور است.</string>
+    <string name="backend_help_tor_psiphon">سه هاپ: اول تور، بعد سایفون از داخل آن. آی‌پی خروجی شما مال سایفون است که از یک آدرس تور به آن رسیده‌اید؛ پس سایت‌هایی که گره‌های خروجی تور را بلاک می‌کنند باز می‌شوند و آدرس خود شما پشت تور می‌ماند. کندترین حالت.</string>
+    <string name="exit_help_tor">تور خودش گره خروجی را انتخاب می‌کند، و برای هر مدار یکی تازه. هیچ تنطیمی آن را به یک کشور محدود نمی‌کند.</string>
+    <string name="section_tor">تور</string>
+    <string name="tor_bridges_title">پل‌ها</string>
+    <string name="tor_bridges_desc">وقتی تور بلاک است، چگونه به شبکه برسد.</string>
+    <string name="tor_bridges_not_needed">در این حالت لازم نیست: تور از داخل تونل tvaVPN وصل می‌شود، پس شبکه‌ای که در آن هستید هرگز آن را نمی‌بیند.</string>
+    <string name="tor_bridges_auto">خودکار</string>
+    <string name="tor_bridges_always">همیشه</string>
+    <string name="tor_bridges_off">خاموش</string>
+    <string name="tor_bridge_lines_title">خطوط پل خودتان</string>
+    <string name="tor_bridge_lines_hint">⁨obfs4 192.0.2.55:38114 &lt;FINGERPRINT&gt; cert=… iat-mode=0⁩</string>
+    <string name="tor_bridge_lines_desc">هر خط یکی، در قالبی که ⁨bridges.torproject.org⁩ می‌دهد. خالی بگذارید تا برنامه پل‌های مناسب کشور شما را خودش بگیرد. خطی که نام ترانسپورتی را بگوید که برنامه ندارد، نادیده گرفته می‌شود.</string>
+    <string name="tor_group_footer">تور فقط ⁨TCP⁩ را حمل می‌کند — در هر برنامه و روی هر پلتفرم. tvaVPN ⁨DNS⁩ را روی ⁨TCP⁩ داخل تور پاسخ می‌دهد و بقیهٔ ⁨UDP⁩ را دور می‌ریزد، پس برنامه‌هایی که ⁨QUIC⁩ دارند به ⁨TCP⁩ برمی‌گردند. این طبیعی است و چیزی لیک نمی‌شود: ⁨UDP⁩ دورریخته به هیچ‌جا نمی‌رود، چه برسد به دور زدن تور. منتطر تاخیر محسوساً بیشتر باشید، و اینکه اولین اتصال طول بکشد — تور قبل از ساخت مدار، دایرکتوری خود را دانلود می‌کند.</string>
+
+    <!-- Tor reverse chain (1.3.0) -->
+    <string name="backend_help_tor_aether">زنجیرهٔ معکوس: اول تور، بعد تونل tvaVPN داخل آن ساخته می‌شود. خروجی شما یک آدرس ⁨WARP⁩ است — همان چیزی که tvaVPN ساده می‌دهد — اما شبکه‌ای که در آن هستید فقط تور را می‌بیند و اصلاً نمی‌تواند بفهمد که تونل ⁨VPN⁩‌ی وجود دارد. جایی به کار بیاید که خود ⁨Cloudflare/WARP⁩ بلاک یا کند شده اما تور هنوز رد می‌شود. برخلاف حالت‌های با خروجی تور، ⁨UDP⁩ عادی را حمل می‌کند.</string>
+    <string name="protocol_forced_reverse">در این حالت روی ⁨MASQUE⁩ بر ⁨HTTP/2⁩ قفل است. تور فقط ⁨TCP⁩ را حمل می‌کند و اندپوینت‌های ⁨WireGuard⁩ مربوط به ⁨WARP⁩ فقط روی ⁨UDP⁩ پاسخ می‌دهند، پس موتور اینجا ⁨WireGuard⁩ و ⁨WARP⁩×۲ را قبول نمی‌کند.</string>
+
+    <!-- Tor tuning (1.3.0) -->
+    <string name="tor_country_title">کشور پل</string>
+    <string name="tor_country_auto">تشخیص خودکار</string>
+    <string name="tor_country_desc">اینکه ⁨bridgedb⁩ پل‌های مربوط به کدام کشور را بدهد. تشخیص خودکار از شبکه می‌پرسد کجا هستید، و همین درخواست بیشتر از هر چیز اینجا شکست می‌خورد.</string>
+    <string name="tor_direct_secs_title">مدت صبر برای بوت‌استرپ</string>
+    <string name="tor_direct_auto">خودکار (۷۵ ثانیه)</string>
+    <string name="tor_direct_secs_value">‏%1$d ثانیه</string>
+    <string name="tor_direct_secs_desc">تور چقدر مسیر مستقیم را امتحان کند پیش از رفتن به سراغ پل‌ها. اگر مطمئنید تور بلاک است، کوتاه‌ترش کنید.</string>
+    <string name="tor_check_title">بررسی دسترسی</string>
+    <string name="tor_check_hint">⁨check.torproject.org:443⁩</string>
+    <string name="tor_check_desc">آدرسی که تور باید به آن برسد تا بوت‌استرپ موفق شمرده شود. فقط وقتی عوضش کنید که بوت‌استرپ مدام شکست می‌خورد در حالی که تور سالم به نظر می‌رسد — خود مقصد پیش‌فرض در بعضی شبکه‌ها بلاک است.</string>
+
+    <!-- Zero Trust: کد ورود ایمیلی -->
+    <string name="zt_code_title">کد ورود را وارد کنید</string>
+    <string name="zt_code_body">سازمان شما یک کد یک‌بارمصرف به %1$s ایمیل کرد. برای کامل شدن عضویت، آن را اینجا وارد کنید.</string>
+    <string name="zt_code_body_noaddr">سازمان شما یک کد یک‌بارمصرف برایتان ایمیل کرد. برای کامل شدن عضویت، آن را اینجا وارد کنید.</string>
+    <string name="zt_code_retry">آن کد پذیرفته نشد. تلاش %1$d از %2$d.</string>
+    <string name="zt_code_label">کد ورود</string>
+    <plurals name="zt_code_wait">
+        <item quantity="one">اتصال منتظر همین است. بعد از %1$d ثانیه منصرف می‌شود.</item>
+        <item quantity="other">اتصال منتظر همین است. بعد از %1$d ثانیه منصرف می‌شود.</item>
+    </plurals>
+    <string name="zt_code_send">ارسال کد</string>
+    <string name="zt_code_dismiss">حالا نه</string>
+
+    <!-- Zero Trust: توکن عضویت -->
+    <string name="access_token_how">در مرورگر به ⁨https://&lt;team&gt;.cloudflareaccess.com/warp⁩ بروید و وارد شوید، بعد مقداری که پس از ⁨token⁩= می‌آید را کپی و اینجا بچسبانید. یا به‌جایش در بالا «کد ایمیلی» را انتخاب کنید تا داخل خود برنامه وارد شوید.</string>
+    <string name="access_token_bad">این شبیه توکن نیست. کل مقداری که در صفحهٔ عضویت پس از ⁨token⁩= آمده را کپی کنید.</string>
+    <string name="access_token_expired">این توکن منقضی شده. دوباره وارد شوید و یک توکن تازه بچسبانید.</string>
+    <plurals name="access_token_ok">
+        <item quantity="one">توکن معتبر به‌نظر می‌رسد؛ %1$d روز دیگر منقضی می‌شود.</item>
+        <item quantity="other">توکن معتبر به‌نظر می‌رسد؛ %1$d روز دیگر منقضی می‌شود.</item>
+    </plurals>
+    <string name="access_token_ok_soon">توکن معتبر به‌نظر می‌رسد ولی کمتر از یک روز دیگر منقضی می‌شود.</string>
+    <string name="access_token_nodate">توکن معتبر به‌نظر می‌رسد. تاریخ انقضایی در آن نیست.</string>
+
+    <!-- کدام روش‌های ورود Zero Trust واقعاً کار می‌کنند -->
+    <string name="team_auth_email_note">پیش از وصل شدن از پایین وارد شوید تا اتصال بدون دخالت شما انجام شود. اگر وارد نشوید، کد در حین اتصال پرسیده می‌شود: سازمان آن را ایمیل می‌کند و یک پنجره باز می‌شود. در آن حالت برنامه را باز نگه دارید — اتصال تا پنج دقیقه منتظر می‌ماند.</string>
+    <string name="team_auth_service_note">بدون دخالت شما کار می‌کند: موتور خودش شناسه و رمز کلاینت را با یک توکن عوض می‌کند.</string>
+
+    <!-- ورود آزاد MTU -->
+    <string name="mtu_custom_label">یا خودتان ⁨MTU⁩ را وارد کنید</string>
+    <string name="mtu_custom_help">هر مقداری بین ۱۲۸۰ و ۹۰۰۰. اگر تونل بالا است ولی بعضی سایت‌ها یا تلگرام باز نمی‌شوند، کمترش کنید.</string>
+    <string name="mtu_custom_range">عددی بین %1$d و %2$d وارد کنید.</string>
+
+    <!-- راهنمای بهینه‌سازی باتری -->
+    <string name="battery_title">اجازهٔ اجرا در پس‌زمینه</string>
+    <string name="battery_desc">اندروید هنوز اجازه دارد tvaVPN را متوقف کند. همین باعث می‌شود با خاموش شدن صفحه تونل بیفتد — می‌نویسد وصل است ولی چیزی باز نمی‌شود. برای معاف کردنش بزنید.</string>
+
+    <!-- اجرای خودکار شیائومی (رفع قطع شدن با بستن از برنامه‌های اخیر) -->
+    <string name="oem_autostart_title">اجرای خودکار (شیائومی)</string>
+    <string name="oem_autostart_desc">MIUI/HyperOS با بستن tvaVPN از «برنامه‌های اخیر» می‌تواند آن را متوقف کند، حتی وقتی از بهینه‌سازی باتری معاف است. اینجا برای tvaVPN «اجرای خودکار» را روشن کنید و برنامه را در «برنامه‌های اخیر» قفل کنید تا تونل خودش برگردد.</string>
+
+    <!-- ECHConfigList دلخواه -->
+    <string name="ech_config_label">‏⁨ECHConfigList (base64⁩، اختیاری)</string>
+    <string name="ech_config_help">خالی بگذارید تا موتور خودش بگیرد. یک ⁨ECHConfigList⁩ به شکل ⁨base64⁩ بچسبانید تا از همان استفاده شود — جایی به کار می‌آید که شبکه‌تان دقیقاً گرفتنِ نسخهٔ پیش‌فرض را بلاک می‌کند. دادن نام یک دامنهٔ دیگر، آن‌طور که ⁨v2rayNG⁩ می‌کند، نیاز به تغییر موتور دارد و اینجا ممکن نیست.</string>
+
+    <!-- فهرست قابلیت‌ها در کارت «درباره» -->
+
+    <string name="meta_pipeline">اتصال</string>
+
+    <string name="state_smart_plus_racing">چند مسیر را هم‌زمان امتحان می‌کند…</string>
+
+    <string name="protocol_auto_race">در این حالت، «هوشمند» دو مسیر را هم‌زمان امتحان می‌کند و به‌خاطر می‌سپارد روی این شبکه کدام‌یک کار کرد تا اتصال بعدی سریع باشد.</string>
+    <string name="protocol_auto_ladder">روی این بک‌اند، «هوشمند» مسیرها را یکی‌یکی امتحان می‌کند. مسابقهٔ موازی به بک‌اند سادهٔ tvaVPN و انتخاب خودکار اندپوینت نیاز دارد.</string>
+    <!-- 1.4.0-r5: VPN sharing rewrite -->
+    <string name="share_status_live">اشتراک فعال · ⁨%1$d⁩ اتصال</string>
+    <string name="share_off_hint">اشتراک‌گذاری را روشن کنید و حالت را انتخاب کنید؛ آدرس‌هایی که باید در دستگاه دیگر وارد شوند اینجا نمایش داده می‌شوند.</string>
+    <string name="share_mode_title">حالت اشتراک‌گذاری</string>
+    <string name="share_mode_home">وای‌فای خانگی</string>
+    <string name="share_mode_home_desc">گوشی و دستگاه‌ها روی یک مودم</string>
+    <string name="share_mode_mobile">هات‌اسپات موبایل</string>
+    <string name="share_mode_mobile_desc">دستگاه‌ها به هات‌اسپات همین گوشی وصل می‌شوند (اینترنت موبایل)</string>
+    <string name="share_mode_detected">● شبکه شناسایی شد</string>
+    <string name="share_mode_not_detected">○ فعال نیست</string>
+    <string name="share_needs_reconnect">هنگام شروع این نشست، قوانین مسیریابی مستقیم (⁨Direct⁩) فعال بودند. برای تضمین عدم نشت ⁨IP⁩، اشتراک‌گذاری بسته ماند: یک بار قطع و دوباره وصل کنید (این قوانین هنگام اشتراک‌گذاری خودکار متوقف می‌شوند).</string>
+    <string name="share_port_busy">پورت‌های ⁨10810/10811⁩ در این شبکه توسط برنامهٔ دیگری استفاده می‌شوند. آن را ببندید و سوییچ را دوباره روشن کنید.</string>
+    <string name="share_wait_home">گوشی را به وای‌فای خانه وصل کنید. آدرس‌ها خودکار اینجا ظاهر می‌شوند.</string>
+    <string name="share_wait_mobile">هات‌اسپات وای‌فای (یا اشتراک ⁨USB⁩/بلوتوث) این گوشی را روشن کنید. آدرس‌ها خودکار اینجا ظاهر می‌شوند.</string>
+    <string name="share_open_hotspot">باز کردن تنظیمات هات‌اسپات</string>
+    <string name="share_switch_to_mobile">رفتن به حالت هات‌اسپات موبایل</string>
+    <string name="share_switch_to_home">رفتن به حالت وای‌فای خانگی</string>
+    <string name="share_zero_leak_on">محافظ ضدنشت فعال است</string>
+    <string name="share_zero_leak_desc">هر چه دستگاه دیگر از طریق اشتراک بفرستد فقط از تونل ⁨VPN⁩ خارج می‌شود: ⁨DNS⁩ داخل تونل حل می‌شود، ⁨UDP⁩ از تونل عبور می‌کند، مقصدهای محلی مسدودند و اگر تونل قطع شود اتصال برقرار نمی‌شود، نه اینکه مستقیم برود.</string>
+    <string name="share_direct_paused">قوانین مسیریابی مستقیم (⁨Direct⁩) هنگام اشتراک‌گذاری متوقف شده‌اند تا هیچ ترافیکی بیرون از تونل نرود.</string>
+    <string name="share_values_home">در دستگاه دیگر (روی همین وای‌فای) وارد کنید</string>
+    <string name="share_values_mobile">در دستگاه متصل به این هات‌اسپات وارد کنید</string>
+    <string name="share_ip_label">آدرس ⁨IP⁩ گوشی</string>
+    <string name="share_pac_label">نشانی پراکسی خودکار (⁨PAC⁩) — ساده‌ترین و ایمن‌ترین</string>
+    <string name="share_copy_all">کپی همهٔ مشخصات</string>
+    <string name="share_copy_all_label">مشخصات اشتراک tvaVPN</string>
+    <string name="share_copied_all">همهٔ مشخصات کپی شد</string>
+    <string name="share_steps_title">روش اتصال</string>
+    <string name="share_step_home_1">مطمئن شوید دستگاه دیگر به همان وای‌فای گوشی وصل است.</string>
+    <string name="share_step_mobile_1">دستگاه دیگر را به هات‌اسپات این گوشی وصل کنید.</string>
+    <string name="share_step_common_proxy">در تنظیمات وای‌فای/شبکهٔ آن، پراکسی را روی «خودکار» بگذارید و نشانی ⁨PAC⁩ را بچسبانید (یا «دستی» با پراکسی ⁨HTTP⁩). برای برنامه‌ها و کلاینت‌های ⁨TUN⁩ مثل ⁨v2rayN⁩، ⁨NekoBox⁩ و ⁨sing-box⁩ از آدرس ⁨SOCKS5⁩ با ⁨DNS⁩ راه‌دور استفاده کنید.</string>
+    <string name="share_step_common_check">صفحهٔ بررسی زیر را در مرورگر باز کنید: فقط وقتی دستگاه محافظت شود باز می‌شود.</string>
+    <string name="share_check_label">صفحهٔ بررسی محافظت</string>
+    <string name="share_warning_unconfigured">فقط ترافیکی که به اشتراک فرستاده شود محافظت می‌شود. دستگاه یا برنامه‌ای که روی آن تنظیم نشده باشد با اینترنت خودش بیرون می‌رود — اندروید به هیچ برنامه‌ای اجازه نمی‌دهد ترافیک دستگاه‌های متصل را اجباری از ⁨VPN⁩ عبور دهد.</string>
+    <string name="share_auth_toggle">الزام نام کاربری و رمز عبور</string>
+    <string name="share_auth_toggle_desc">اختیاری. دستگاه‌ها پیش از استفاده باید وارد شوند.</string>
+    <string name="share_auth_toggle_desc_home">اختیاری — در وای‌فای عمومی یا مشترک توصیه می‌شود. دستگاه‌ها پیش از استفاده باید وارد شوند.</string>
+    <string name="share_auth_edit">ویرایش</string>
+    <string name="share_auth_edit_title">نام کاربری و رمز اشتراک</string>
+    <string name="share_auth_bad_user">نام کاربری: ۱ تا ۶۴ نویسهٔ لاتین، بدون فاصله و «:».</string>
+    <string name="share_auth_short_pass">رمز باید دست‌کم ⁨%1$d⁩ نویسهٔ لاتین باشد.</string>
+    <string name="share_auth_saved">مشخصات ذخیره شد</string>
+    <string name="share_auth_save">ذخیره</string>
+    <string name="share_auth_cancel">انصراف</string>
+    <!-- 1.4.0-r6: اشتراک VPN -->
+    <string name="share_other_addresses">روی این اتصال‌ها هم در دسترس است (آدرس همان اتصالی را بزنید که دستگاه با آن وصل است)</string>
+    <string name="share_iface_hotspot">آدرس هات‌اسپات وای‌فای</string>
+    <string name="share_iface_usb">آدرس اشتراک ⁨USB⁩ / اترنت</string>
+    <string name="share_iface_bt">آدرس اشتراک بلوتوث</string>
+    <string name="share_iface_wifi">آدرس وای‌فای</string>
+    <string name="share_iface_eth">آدرس اترنت</string>
+    <string name="share_webrtc_title">‏⁨WebRTC⁩ (نشت ⁨IP⁩ واقعی در مرورگر)</string>
+    <string name="share_webrtc_desc">مرورگری که روی پروکسی تنظیم شده، ⁨WebRTC⁩ را همچنان از اینترنت خودش می‌فرستد و می‌تواند ⁨IP⁩ واقعی دستگاه را لو دهد. صفحهٔ تنظیم زیر را روی دستگاه دیگر باز کنید: ⁨WebRTC⁩ را زنده آزمایش می‌کند و برای کروم، اج، بریو و فایرفاکس قفل یک‌کلیکی می‌دهد. در گوشی‌ها از ⁨v2rayNG⁩ یا ⁨NekoBox⁩ در حالت ⁨VPN⁩ با آدرس ⁨SOCKS5⁩ استفاده کنید.</string>
+    <string name="share_setup_label">صفحهٔ تنظیم + آزمایش ⁨WebRTC⁩ (روی دستگاه دیگر باز کنید)</string>
+
+    <!-- Zero Trust: اول وارد شو، بعد وصل شو (۱.۴.۰-r9) -->
+    <string name="zt_need_team">برای ورود، یا برای دیدن اینکه این دستگاه از قبل عضو است یا نه، اول نام تیم را در بالا وارد کنید.</string>
+    <string name="zt_checking">در حال بررسی عضویت این دستگاه…</string>
+    <string name="zt_enrolled">این دستگاه از قبل عضو ⁨%1$s⁩ است. برای وصل شدن ورود لازم نیست.</string>
+    <string name="zt_forget">حذف عضویت این دستگاه</string>
+    <string name="zt_forget_desc">فقط عضویت ذخیره‌شده برای همین تیم را پاک می‌کند و اتصال بعدی دوباره عضو می‌شود. وقتی سازمان این دستگاه را حذف کرده، یا می‌خواهید با کاربر دیگری عضو شوید، از این استفاده کنید.</string>
+    <string name="zt_forget_title">عضویت حذف شود؟</string>
+    <string name="zt_forget_body">هویت ذخیره‌شدهٔ این گوشی در ⁨%1$s⁩ پاک می‌شود و اتصال بعدی به‌عنوان یک دستگاه تازه دوباره عضو سازمان می‌شود. ‏⁨WARP⁩ شخصی و تیم‌های دیگر دست نمی‌خورند. این کار برگشت‌پذیر نیست.</string>
+    <string name="zt_forget_ok">حذف</string>
+    <string name="zt_forget_done">عضویت حذف شد. اتصال بعدی دوباره عضو می‌شود.</string>
+    <string name="zt_forget_busy">اول اتصال را قطع کنید: تونلِ روشن از همین عضویت استفاده می‌کند.</string>
+    <string name="zt_disconnect_first">برای ورود یا تغییر عضویت، اتصال را قطع کنید.</string>
+    <string name="zt_cancel">انصراف</string>
+    <string name="zt_token_pending">هنوز عضو نیست. اتصال بعدی با توکن عضویتِ بالا عضو می‌شود.</string>
+    <string name="zt_service_pending">هنوز عضو نیست. اتصال بعدی با توکن سرویسِ بالا و بدون دخالت شما عضو می‌شود.</string>
+
+    <string name="zt_signin_none">هنوز وارد نشده‌اید. اگر الان وارد شوید، اتصال برای پرسیدن کد متوقف نمی‌شود. اگر این کار را نکنید، کد در حین اتصال پرسیده می‌شود.</string>
+    <string name="zt_signin_other">ورود ذخیره‌شده برای ⁨%1$s⁩ در تیم ⁨%2$s⁩ است، نه نشانی و تیمِ بالا. از آن استفاده نمی‌شود: دوباره وارد شوید.</string>
+    <string name="zt_signin_expired">اعتبار ورود شما تمام شده. پیش از وصل شدن دوباره وارد شوید، وگرنه کد در حین اتصال پرسیده می‌شود.</string>
+    <string name="zt_signin_ready">با ⁨%1$s⁩ وارد شده‌اید. اتصال بعدی بدون پرسیدن کد این دستگاه را عضو می‌کند.</string>
+    <plurals name="zt_signin_left_minutes">
+        <item quantity="one">ورود تا %1$d دقیقهٔ دیگر معتبر است: پیش از آن وصل شوید.</item>
+        <item quantity="other">ورود تا %1$d دقیقهٔ دیگر معتبر است: پیش از آن وصل شوید.</item>
+    </plurals>
+    <plurals name="zt_signin_left_hours">
+        <item quantity="one">ورود تا %1$d ساعت دیگر معتبر است.</item>
+        <item quantity="other">ورود تا %1$d ساعت دیگر معتبر است.</item>
+    </plurals>
+    <plurals name="zt_signin_left_days">
+        <item quantity="one">ورود تا %1$d روز دیگر معتبر است.</item>
+        <item quantity="other">ورود تا %1$d روز دیگر معتبر است.</item>
+    </plurals>
+    <string name="zt_signin_left_soon">اعتبار ورود کمتر از یک دقیقهٔ دیگر تمام می‌شود.</string>
+    <string name="zt_signin_left_nodate">این ورود تاریخ انقضا ندارد.</string>
+    <string name="zt_signin">ورود</string>
+    <string name="zt_signin_again">ورود دوباره</string>
+    <string name="zt_signin_desc">سازمان شما یک کد یک‌بارمصرف به نشانی بالا ایمیل می‌کند، شما آن را اینجا وارد می‌کنید، و نتیجه برای اتصال بعدی به‌صورت رمزشده روی همین گوشی نگه داشته می‌شود.</string>
+    <string name="zt_signin_need_email">اول ایمیل کاری خود را در بالا وارد کنید.</string>
+    <string name="zt_signout">فراموش کردن این ورود</string>
+    <string name="zt_signout_desc">ورود ذخیره‌شده را از این گوشی پاک می‌کند. عضویتی که این دستگاه از قبل دارد دست نمی‌خورد.</string>
+    <string name="zt_signed_in">وارد شدید. حالا وصل شوید تا عضو سازمان شوید.</string>
+    <string name="zt_signed_out">ورود فراموش شد.</string>
+
+    <string name="zt_dlg_title">ورود به ⁨%1$s⁩</string>
+    <string name="zt_dlg_sending">در حال درخواست از سازمان برای ارسال کد به ⁨%1$s⁩…</string>
+    <string name="zt_dlg_code_body">یک کد یک‌بارمصرف به ⁨%1$s⁩ ایمیل شد. برای ورود، آن را اینجا وارد کنید.</string>
+    <string name="zt_dlg_rejected">آن کد پذیرفته نشد. تلاش %1$d از %2$d.</string>
+    <string name="zt_dlg_exhausted">این کد هم پذیرفته نشد. یک کد تازه بخواهید و دوباره امتحان کنید.</string>
+    <string name="zt_dlg_resent">کد تازه در راه است. فقط جدیدترین کد کار می‌کند.</string>
+    <string name="zt_dlg_verifying">در حال بررسی کد…</string>
+    <string name="zt_dlg_resending">در حال درخواست کد تازه…</string>
+    <string name="zt_dlg_confirm">ورود</string>
+    <string name="zt_dlg_resend">ارسال کد تازه</string>
+    <plurals name="zt_dlg_resend_wait">
+        <item quantity="one">کد تازه تا %1$d ثانیهٔ دیگر</item>
+        <item quantity="other">کد تازه تا %1$d ثانیهٔ دیگر</item>
+    </plurals>
+    <string name="zt_dlg_retry">دوباره امتحان کنید</string>
+    <string name="zt_dlg_close">بستن</string>
+
+    <string name="zt_err_team">این نام تیم معتبر نیست. فقط خود نام را بنویسید، مثلاً ⁨acme⁩.</string>
+    <string name="zt_err_email">این نشانی ایمیل کامل نیست.</string>
+    <string name="zt_err_no_otp">این سازمان ورود با کد ایمیلی را ارائه نمی‌کند. از مدیر آن بپرسید، یا به‌جایش از توکن سرویس یا توکن عضویت استفاده کنید.</string>
+    <string name="zt_err_refused">کلادفلر درخواست را رد کرد (⁨HTTP %1$d⁩). نام تیم را بررسی کنید، و اینکه این نشانی اجازهٔ عضویت دارد.</string>
+    <string name="zt_err_no_nonce">کد فرستاده شد، ولی در پاسخ کلادفلر چیزی که ورود لازم دارد نبود. دوباره امتحان کنید؛ اگر تکرار شد، صفحهٔ ورود تغییر کرده است.</string>
+    <string name="zt_err_network">دسترسی به ⁨%1$s⁩ ممکن نشد (⁨%2$s⁩). اتصال را بررسی کنید و دوباره امتحان کنید. اگر کلادفلر فقط از راه پروکسی بالادستیِ شما در دسترس است، از ورود در اینجا بگذرید: کدی که در حین اتصال پرسیده می‌شود از همان پروکسی می‌گذرد.</string>
+    <string name="zt_err_expired_on_arrival">کلادفلر توکنی داد که از همین حالا منقضی است. درست بودن تاریخ و ساعت گوشی را بررسی کنید و دوباره وارد شوید.</string>
+    <string name="zt_err_store">وارد شدید، ولی این گوشی نتوانست نتیجه را به‌صورت امن ذخیره کند، پس چیزی ذخیره نشد.</string>
+
+    <string name="zt_svc_test">آزمایش توکن سرویس</string>
+    <string name="zt_svc_test_desc">دقیقاً همان‌طور که موتور موقع اتصال این کار را می‌کند، از سازمان شما یک توکن عضویت می‌خواهد. چیزی ذخیره نمی‌شود.</string>
+    <string name="zt_svc_need_both">اول شناسه و رمز کلاینت را هر دو وارد کنید.</string>
+    <string name="zt_svc_testing">در حال آزمایش…</string>
+    <string name="zt_svc_ok">پذیرفته شد: سازمان برای این توکن سرویس یک توکن عضویت صادر کرد.</string>
+    <string name="zt_svc_no_token">پذیرفته نشد (⁨HTTP %1$d⁩). شناسه و رمز را بررسی کنید، و اینکه این توکن سرویس اجازهٔ عضو کردن دستگاه (⁨Service Auth⁩) را دارد.</string>
+
+    <!-- 1.5.0: engine core 2.3.0 (gool mode, TLS fingerprint) -->
+    <string name="gool_mode_title">حالت ⁨Gool⁩</string>
+    <string name="gool_mode_modern">نوین (بستر ⁨MASQUE⁩)</string>
+    <string name="gool_mode_classic">سنتی (بستر ⁨WireGuard⁩)</string>
+    <string name="gool_mode_modern_desc">پیش‌فرض هسته: یک تونل ⁨WireGuard⁩ وارپ داخل ⁨MASQUE⁩، با هویتی که از داخل وارپ ثبت می‌شود، تا از یک لوکیشن خارجی خارج شوید.</string>
+    <string name="gool_mode_classic_desc">‏⁨Gool⁩ قدیمی (⁨--gool-classic⁩): ⁨WireGuard⁩ داخل ⁨WireGuard⁩. اگر حالت نوین روی شبکه‌تان وصل نمی‌شود از این استفاده کنید.</string>
+    <string name="cat_group_tls">اثرانگشت ⁨TLS⁩</string>
+    <string name="tls_ciphers_label">سوئیت‌های رمز ⁨TLS 1.2⁩</string>
+    <string name="tls_ciphers_help">برای مقدار پیش‌فرض پیشنهادی (فهرست کروم که بالا نمایش داده شده) خالی بگذارید. در غیر این صورت نام‌های ⁨BoringSSL⁩ را با «⁨:⁩» از هم جدا کنید، مثلاً ⁨ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256⁩. یک نام ناشناخته جلوی شروع موتور را می‌گیرد.</string>
+    <string name="disable_grease_title">غیرفعال‌سازی ⁨GREASE⁩</string>
+    <string name="disable_grease_desc">مقدارهای ⁨GREASE⁩ را از دست‌دهی ⁨TLS⁩ حذف کن. خاموش بودن، آن را شبیه کروم نگه می‌دارد.</string>
+    <string name="tls_verify_title">بررسی گواهی ⁨TLS⁩</string>
+    <string name="tls_verify_desc">اگر گواهی سرور معتبر نباشد، اتصال رد شود. خاموش بودن، گواهی خودامضا یا نامنطبق را هم می‌پذیرد که امنیت کمتری دارد.</string>
+    <string name="tls_group_footer">روی ⁨MASQUE⁩ بر ⁨HTTP/2⁩، فراخوانی‌های ⁨API⁩ وارپ و دریافت ⁨ECH⁩ اعمال می‌شود. ⁨HTTP/3⁩ (⁨QUIC⁩) فقط ⁨TLS 1.3⁩ را ارائه می‌کند، پس هیچ رمز ⁨TLS 1.2⁩ در آن فهرست نمی‌شود.</string>
+
+    <!-- 2.5.0: engine core 2.5.0 -->
+    <string name="cat_group_handshake">دست‌دهی</string>
+    <string name="opener_title">آغازگر دست‌دهی ⁨HTTP/3⁩</string>
+    <string name="opener_auto">خودکار</string>
+    <string name="opener_auto_desc">اول هم یک درخواست ⁨STUN⁩ و هم یک بستهٔ ⁨QUIC v2⁩ می‌فرستد؛ پیش‌فرض خود هسته.</string>
+    <string name="opener_stun">درخواست ⁨STUN⁩</string>
+    <string name="opener_stun_desc">دست‌دهی را مثل یک تماس شروع می‌کند. جایی به کار می‌آید که شبکه یک جریان ⁨UDP⁩ ناشناس را بعد از چند بسته قطع می‌کند.</string>
+    <string name="opener_quic_v2">بستهٔ ⁨QUIC v2⁩</string>
+    <string name="opener_quic_v2_desc">دست‌دهی را با یک بستهٔ ⁨QUIC v2⁩ شروع می‌کند که گیت‌وی پاسخ می‌دهد.</string>
+    <string name="opener_off">هیچ‌چیز</string>
+    <string name="opener_off_desc">چیزی از پیش نمی‌فرستد. وقتی شبکه بدون آغازگر کار می‌کند از این استفاده کنید.</string>
+    <string name="handshake_via_label">کمک‌کنندهٔ دست‌دهی</string>
+    <string name="handshake_via_hint">DE، یا socks5://host:port</string>
+    <string name="handshake_via_help">دست‌دهی اول را از یک کمک‌کنندهٔ خارجی انجام می‌دهد، بعد اتصال با سرعت کامل به خط خودتان منتقل می‌شود. خروجی همان‌جای کمک‌کننده می‌ماند. کد دوحرفی مثل ⁨DE⁩ همان‌جا ⁨Psiphon⁩ را بالا می‌آورد. فقط ⁨HTTP/3⁩.</string>
+    <string name="masque_sni_label">نام‌های سرور ⁨MASQUE⁩</string>
+    <string name="masque_sni_hint">auto، یا یک نام، یا name1,name2</string>
+    <string name="masque_sni_help">نام‌هایی که دست‌دهی‌های ⁨MASQUE⁩ در hello می‌گذارند. برای فهرست خود هسته خالی بگذارید. اسکن نام‌های دیگر فهرست را هم امتحان می‌کند.</string>
+    <string name="handshake_group_footer">این‌ها روی خانوادهٔ ⁨MASQUE⁩ (⁨MASQUE⁩، ⁨gool⁩، ⁨mim⁩) اثر دارند. تونل فقط ⁨WireGuard⁩ آن‌ها را نادیده می‌گیرد.</string>
+    <string name="cat_group_nat64">خروج ⁨gool⁩ از ⁨NAT64⁩</string>
+    <string name="nat64_mode_title">تنظیم ⁨NAT64⁩</string>
+    <string name="nat64_auto">خودکار</string>
+    <string name="nat64_auto_desc">از یک ⁨NAT64⁩ عمومی در هلند، بریتانیا، فنلاند یا آمریکا استفاده می‌کند، تا ⁨Cloudflare⁩ خروجی را در همان کشور بگذارد.</string>
+    <string name="nat64_off">خاموش</string>
+    <string name="nat64_off_desc">همیشه پرش ⁨WireGuard⁩ را مستقیم می‌گیرد.</string>
+    <string name="nat64_country">کشور</string>
+    <string name="nat64_country_desc">فقط نشانی‌های ⁨NAT64⁩ کشورهایی که نام می‌برید.</string>
+    <string name="nat64_prefix">پیشوند خودم</string>
+    <string name="nat64_prefix_desc">فقط پیشوند ⁨/96⁩ی که وارد می‌کنید.</string>
+    <string name="nat64_label">کشور یا پیشوند</string>
+    <string name="nat64_hint_country">GB، یا NL,GB</string>
+    <string name="nat64_hint_prefix">2a00:1098:2b::1:0:0/96</string>
+    <string name="nat64_group_footer">فقط ⁨gool⁩ نوین از ⁨NAT64⁩ استفاده می‌کند. در حالت خودکار اگر هیچ کشوری پاسخ ندهد، هسته مستقیم وصل می‌شود.</string>
+
+    <!-- 1.5.0: custom configs -->
+    <string name="cc_title">کانفیگ‌های سفارشی</string>
+    <string name="cc_nav_desc">کانفیگ‌های ⁨V2Ray/Xray⁩ و ⁨NapsternetV⁩ خودتان، تنها یا زنجیره‌شده با ⁨tvaVPN⁩، ⁨Psiphon⁩ و ⁨Tor⁩</string>
+    <string name="cc_off">خاموش</string>
+    <string name="cc_enable">استفاده از کانفیگ سفارشی</string>
+    <string name="cc_enable_desc">روشن: اتصال بعدی «%1$s» را در زنجیرهٔ زیر اجرا می‌کند</string>
+    <string name="cc_enable_need">اول یک کانفیگ را در پایین وارد و انتخاب کنید</string>
+    <string name="cc_chain_title">زنجیره</string>
+    <string name="cc_chain_desc">جای کانفیگ در مسیر، به ترتیبی که ترافیک از گوشی خارج می‌شود</string>
+    <string name="cc_chain_footer">تکی: فقط خود کانفیگ. دوتایی و سه‌تایی: کانفیگ جلوی موتور داخلی (موتور از طریق آن وصل می‌شود) یا پشت خروجی آن (کانفیگ از طریق موتور وصل می‌شود). تنظیمات موتور مثل پروتکل، کشور خروجی و پل‌های ⁨Tor⁩ همچنان روی بخش‌های موتور اعمال می‌شوند.</string>
+    <string name="cc_config_word">کانفیگ</string>
+    <string name="cc_hops_single">تکی · فقط کانفیگ</string>
+    <string name="cc_hops_double">زنجیرهٔ دوتایی</string>
+    <string name="cc_hops_triple">زنجیرهٔ سه‌تایی</string>
+    <string name="cc_group_import">افزودن کانفیگ</string>
+    <string name="cc_import_title">وارد کردن</string>
+    <string name="cc_import_desc">لینک یا متن، فایل، یا کد ⁨QR⁩. اگر فقط یک لینک باشد، خودکار به‌عنوان اشتراک اضافه و به‌روز نگه داشته می‌شود.</string>
+    <string name="cc_import_paste">لینک یا متن</string>
+    <string name="cc_import_paste_desc">لینک‌های ⁨vless⁩، ⁨vmess⁩، ⁨trojan⁩، ⁨ss⁩، ⁨socks⁩، ⁨wireguard⁩، ⁨hysteria2⁩، ⁨npvt⁩، کانفیگ ⁨JSON⁩ ایکس‌ری یا لینک اشتراک - اگر فقط یک لینک باشد به‌عنوان اشتراک اضافه می‌شود</string>
+    <string name="cc_import_file">وارد کردن فایل</string>
+    <string name="cc_import_file_desc">‏⁨.npvt⁩، ⁨.txt⁩، ⁨.json⁩ یا تصویر کد ⁨QR⁩</string>
+    <string name="cc_import_camera">اسکن کد ⁨QR⁩</string>
+    <string name="cc_import_camera_desc">با دوربین</string>
+    <string name="cc_import_image">کد ⁨QR⁩ از تصویر</string>
+    <string name="cc_import_image_desc">اسکرین‌شات یا عکس ذخیره‌شده</string>
+    <string name="cc_import_action">وارد کن</string>
+    <string name="cc_paste_hint">برای افزودن به‌عنوان اشتراک، لینک اشتراک را بچسبانید؛ یا یک یا چند لینک کانفیگ یا کانفیگ ⁨JSON⁩ را برای وارد کردن فوری</string>
+    <string name="cc_paste_clipboard">چسباندن از کلیپ‌بورد</string>
+    <string name="cc_scan_prompt">دوربین را روی کد ⁨QR⁩ کانفیگ بگیرید</string>
+    <string name="cc_imported">‏%1$d کانفیگ اضافه شد</string>
+    <string name="cc_imported_one">اضافه شد: %1$s</string>
+    <string name="cc_import_failed">وارد نشد: %1$s</string>
+    <string name="cc_settings_file_detected">این یک فایل تنظیمات tvaVPN است، نه کانفیگ. آن را از مسیر «تنظیمات ← پشتیبان‌گیری» وارد کنید.</string>
+    <string name="cc_qr_none">هیچ کد ⁨QR⁩ پیدا نشد</string>
+    <string name="cc_password_title">رمز عبور</string>
+    <string name="cc_password_desc">این کانفیگ ⁨NapsternetV⁩ رمزدار است. رمزی را که سازنده‌اش داده وارد کنید.</string>
+    <string name="cc_password_wrong">رمز اشتباه است. دوباره امتحان کنید.</string>
+    <string name="cc_group_saved">کانفیگ‌های ذخیره‌شده (%1$d)</string>
+    <string name="cc_empty">هنوز کانفیگی ندارید. از بالا یکی اضافه کنید.</string>
+    <string name="cc_saved_footer">برای استفاده روی کانفیگ بزنید. کانفیگ‌ها رمزنگاری‌شده روی همین دستگاه ذخیره می‌شوند. کانفیگ قفل‌شدهٔ ⁨NapsternetV⁩ جزئیات سرورش پنهان می‌ماند: قابل استفاده، زنجیره، تغییر نام و حذف است، اما دیدن، ویرایش و کپی آن ممکن نیست.</string>
+    <string name="cc_locked">قفل‌شده</string>
+    <string name="cc_locked_desc">سازنده آن را قفل کرده است: جزئیات سرور پنهان است.</string>
+    <string name="cc_badge_expired">منقضی‌شده</string>
+    <string name="cc_badge_mobile">فقط اینترنت همراه</string>
+    <string name="cc_more">بیشتر</string>
+    <string name="cc_action_use">استفاده از این کانفیگ</string>
+    <string name="cc_action_edit">ویرایش</string>
+    <string name="cc_action_rename">تغییر نام</string>
+    <string name="cc_action_copy">کپی لینک</string>
+    <string name="cc_action_delete">حذف</string>
+    <string name="cc_edit_title">ویرایش کانفیگ</string>
+    <string name="cc_name">نام</string>
+    <string name="cc_save">ذخیره</string>
+    <string name="cc_delete_title">کانفیگ حذف شود؟</string>
+    <string name="cc_delete_body">‏«%1$s» از این دستگاه حذف می‌شود.</string>
+    <string name="cc_delete_all">حذف همهٔ کانفیگ‌ها</string>
+    <string name="cc_delete_all_body">همهٔ کانفیگ‌های سفارشی ذخیره‌شده از این دستگاه حذف می‌شوند.</string>
+    <string name="cc_paste_empty">در کلیپ‌بورد متنی برای چسباندن نیست</string>
+    <string name="cc_ping_all">تست پینگ همهٔ کانفیگ‌ها</string>
+    <string name="cc_ping_all_desc">تأخیر واقعی: یک درخواست از داخل هر کانفیگ</string>
+    <string name="cc_ping_running">در حال تست…</string>
+    <string name="cc_ping_one">تست پینگ</string>
+    <string name="cc_ping_ms">‏%1$d میلی‌ثانیه</string>
+    <string name="cc_ping_offline">غیرفعال / سرور خاموش</string>
+    <string name="cc_ping_blocked">فیلترشده</string>
+    <string name="cc_ping_noreply">پاسخ نمی‌دهد</string>
+    <string name="cc_ping_invalid">کانفیگ نامعتبر</string>
+    <string name="cc_ping_nonet">بدون اینترنت</string>
+    <string name="cc_ping_footer">پینگ، تست تأخیر واقعی است، مانند ⁨v2rayNG⁩: هر کانفیگ دقیقاً مثل اتصال مستقیم در هستهٔ ⁨Xray⁩ اجرا می‌شود و یک درخواست (⁨generate_204⁩) از داخل آن فرستاده می‌شود. عدد نمایش‌داده‌شده زمان همین درخواست، همراه دست‌دهی است. کانفیگی که چیزی عبور ندهد ⁨-1⁩ می‌گیرد و علت آن نوشته می‌شود: «غیرفعال / سرور خاموش» یعنی نام سرور پیدا نمی‌شود یا پورت آن بسته است؛ «فیلترشده» یعنی شبکه اتصال به سرور را می‌اندازد یا ریست می‌کند (زنجیره کردن پشت ⁨tvaVPN⁩ یا ⁨Tor⁩ می‌تواند کمک کند)؛ «پاسخ نمی‌دهد» یعنی سرور اتصال را می‌پذیرد ولی کانفیگ چیزی عبور نمی‌دهد (منقضی، کلید یا کاربر نادرست، یا پروتکل آن مسدود است)؛ «کانفیگ نامعتبر» یعنی هستهٔ ⁨Xray⁩ کانفیگ را نمی‌پذیرد.</string>
+    <string name="cc_err_psiphon_direct">سایفون از اینجا به شبکهٔ خودش نرسید، پس چیزی برای تحویل به کانفیگ ندارد. در این شبکه جهت معکوس (⁨Config → Psiphon⁩) را استفاده کنید؛ آنجا سایفون از طریق کانفیگ شما شماره‌گیری می‌کند.</string>
+    <string name="cc_err_expired">مهلت این کانفیگ سفارشی تمام شده است (سازنده‌اش تاریخ انقضا گذاشته).</string>
+    <string name="cc_err_mobile_only">این کانفیگ سفارشی فقط روی اینترنت همراه قابل استفاده است.</string>
+    <string name="cc_err_no_core">این نسخه هستهٔ ⁨Xray⁩ لازم برای کانفیگ‌های سفارشی را ندارد.</string>
+    <string name="cc_err_unreachable">کانفیگ سفارشی به اینترنت نرسید. کانفیگ را بررسی کنید یا زنجیرهٔ دیگری را امتحان کنید.</string>
+    <string name="cc_err_core_failed">کانفیگ سفارشی (هستهٔ ⁨Xray⁩) متوقف شد. کانفیگ را بررسی کنید و دوباره وصل شوید.</string>
+    <!-- 1.5.0: announcements / What's new archive -->
+
+    <!-- Export / import of the tunnel settings -->
+    <string name="backup_title">خروجی و ورودی تنظیمات</string>
+    <string name="backup_nav_desc">ذخیرهٔ تنظیمات در یک فایل یا بازگردانی آن</string>
+    <string name="backup_export">گرفتن خروجی تنظیمات در فایل</string>
+    <string name="backup_export_desc">محل ذخیرهٔ یک فایل کوچک JSON را انتخاب کنید</string>
+    <string name="backup_import">وارد کردن تنظیمات از فایل</string>
+    <string name="backup_import_desc">تنظیمات فعلی را با تنظیمات داخل فایل جایگزین می‌کند</string>
+    <string name="backup_locked">برای وارد کردن تنظیمات ابتدا اتصال را قطع کنید.</string>
+    <string name="backup_footer">فایل فقط تنظیمات تونل را دارد. هرگز رمز، توکن، ورود Zero Trust، پروکسی بالادستی، کانفیگ‌های دلخواه یا کلید هوش مصنوعی در آن نیست.</string>
+
+    <string name="update_title">بررسی بروزرسانی</string>
+    <string name="update_nav_desc">بررسی گیت‌هاب برای نسخه‌ی جدید و نصب آن</string>
+    <string name="update_current_version">نسخه‌ی فعلی: %1$s</string>
+    <string name="update_check_now">بررسی بروزرسانی</string>
+    <string name="update_check_again">بررسی دوباره</string>
+    <string name="update_checking">در حال بررسی آخرین نسخه…</string>
+    <string name="update_up_to_date">نسخه‌ی شما به‌روز است.</string>
+    <string name="update_available">نسخه‌ی %1$s موجود است.</string>
+    <string name="update_view_release">مشاهده‌ی توضیحات نسخه</string>
+    <string name="update_download_install">دانلود و نصب</string>
+    <string name="update_downloading">در حال دانلود… %1$d٪</string>
+    <string name="update_ready">دانلود و بررسی شد. آماده‌ی نصب است.</string>
+    <string name="update_install_now">نصب</string>
+    <string name="update_hash_mismatch">هشدار: چک‌سام فایل دانلودشده با چک‌سام منتشرشده برای این نسخه یکسان نیست. نصب آن توصیه نمی‌شود — بعداً دوباره امتحان کنید یا از صفحه‌ی ریلیزها به‌صورت دستی دانلود کنید.</string>
+    <string name="update_error">بررسی بروزرسانی ممکن نشد: %1$s</string>
+    <string name="update_err_rejected">فایل دانلودشده رد و حذف شد (%1$s). این معمولاً به‌خاطر شبکه‌ی ناپایدار است؛ دوباره امتحان کنید.</string>
+    <string name="update_footer">دانلود همیشه مستقیماً از صفحه‌ی رسمی ریلیزهای tvaVPN در گیت‌هاب انجام می‌شود، داخل خودِ برنامه — نه از مرورگر — و پیش از نصب، فایل با گواهی امضای همین برنامه تطبیق داده می‌شود. اندروید همچنان خودش تأیید نهایی نصب را از شما می‌پرسد.</string>
+
+    <!-- Startup update prompt: shown once per app launch when a newer release exists. -->
+    <string name="update_startup_title">بروزرسانی موجود است</string>
+    <string name="update_startup_body">نسخه‌ی %1$s موجود است. tvaVPN آن را دانلود و نصب می‌کند.</string>
+    <string name="update_startup_downloading">در حال دانلود بروزرسانی… %1$d٪</string>
+    <string name="update_startup_installing">دانلود تأیید شد. در حال باز کردن نصب‌کننده…</string>
+    <string name="update_startup_button">بروزرسانی</string>
+    <string name="update_startup_not_now">فعلاً نه</string>
+    <string name="update_startup_retry">تلاش دوباره</string>
+    <string name="update_startup_hash_warning">هشدار: چک‌سام فایل دانلودشده با چک‌سام منتشرشده برای این نسخه یکسان نیست. می‌توانید با این حال نصب کنید یا بعداً دوباره امتحان کنید.</string>
+    <string name="update_startup_install_anyway">با این حال نصب شود</string>
+    <string name="update_startup_error">نصب بروزرسانی ممکن نشد: %1$s</string>
+    <string name="backup_exported">تنظیمات ذخیره شد</string>
+    <string name="backup_export_failed">ذخیرهٔ فایل ناموفق بود</string>
+    <string name="backup_imported">تنظیمات وارد شد</string>
+    <string name="backup_err_invalid">این فایل، فایل تنظیمات معتبر tvaVPN نیست</string>
+    <string name="backup_err_newer">این فایل با نسخهٔ جدیدتری از tvaVPN ساخته شده است</string>
+    <string name="backup_confirm_title">این تنظیمات وارد شود؟</string>
+    <string name="backup_confirm_body">تنظیمات فعلی شما جایگزین می‌شود. ورود Zero Trust و پروکسی بالادستی این گوشی حفظ می‌شود. فقط فایل کسانی را وارد کنید که به آن‌ها اعتماد دارید: یک فایل تنظیمات می‌تواند سرورهای DNS، نقطه‌های اتصال و مسیرها را عوض کند.</string>
+    <string name="backup_confirm_ok">وارد کردن</string>
+
+    <!-- Tamper block: shown when the APK signature is not the official one -->
+    <string name="tamper_title">نسخهٔ غیررسمی یا دستکاری‌شده</string>
+    <string name="tamper_body">این نسخه از ⁨tvaVPN⁩ با کلید رسمی امضا نشده و ممکن است دستکاری یا دوباره بسته‌بندی شده باشد. برنامهٔ ⁨VPN⁩ همهٔ ترافیک شما را می‌بیند، برای همین متوقف شد. لطفاً آن را حذف کنید و برنامه را فقط از صفحهٔ رسمی انتشار در گیت‌هاب نصب کنید.</string>
+    <string name="tamper_open_official">باز کردن صفحهٔ رسمی گیت‌هاب</string>
+    <string name="tamper_cert">گواهی امضای این نسخه (‎SHA-256‎): ⁨%1$s⁩</string>
+    <string name="tamper_exit">خروج</string>
+    <string name="tamper_short">نسخهٔ غیررسمی: اتصال مسدود شد</string>
+
+    <!-- Hysteria 2 -->
+    <string name="cc_err_hysteria_solo">کانفیگ‌های ⁨Hysteria 2⁩ فقط تنها اجرا می‌شوند. زنجیره را روی «فقط کانفیگ» بگذارید.</string>
+    <string name="cc_err_hysteria_last">کانفیگ‌های ⁨Hysteria 2⁩ نمی‌توانند آخرین حلقهٔ زنجیره باشند؛ کلاینت آن گزینهٔ پراکسی بالادستی ندارد. آن را اول زنجیره بگذارید (کانفیگ ← موتور) یا تنها اجرا کنید.</string>
+    <string name="cc_err_no_hysteria">این نسخه هستهٔ ⁨Hysteria 2⁩ (فایل ⁨libhysteria.so⁩) را ندارد.</string>
+    <string name="cc_err_hysteria_dns">نام سرور ⁨Hysteria 2⁩ پیدا نشد.</string>
+    <string name="update_changes_title">تغییرات این نسخه</string>
+    <string name="update_changes_loading">در حال دریافت تغییرات…</string>
+    <string name="update_changes_unavailable">دریافت تغییرات ممکن نشد.</string>
+    <string name="update_changes_full">باز کردن چنج‌لاگ کامل</string>
+    <!-- Auto-select & subscriptions (1.8.0) -->
+    <string name="cc_auto_select">انتخاب خودکار سریع‌ترین</string>
+    <string name="cc_auto_select_desc">بعد از تست سرعت، به سریع‌ترین کانفیگِ پاسخ‌داده‌شده سوئیچ می‌کند. اگر کانفیگ فعال در اتصال ناموفق بود، به‌جای نمایش خطا، کانفیگ بعدی را امتحان می‌کند.</string>
+    <string name="cc_group_subscriptions">اشتراک‌ها</string>
+    <!-- اسکن آی‌پی تمیز (1.11.0) -->
+    <string name="clean_ip_action">آی‌پی تمیز</string>
+    <string name="clean_ip_scan_tab">اسکن آی‌پی تمیز همهٔ این برگه</string>
+    <string name="clean_ip_scan_tab_desc">همهٔ کانفیگ‌های قابل‌اسکن را یکی‌یکی بررسی می‌کند</string>
+    <string name="clean_ip_settings">تنظیمات آی‌پی تمیز</string>
+    <string name="clean_ip_footer">برای کانفیگی که سرورش کند یا مسدود شده، یک آدرس سالم از کلودفلر پیدا و خودکار جایگزین می‌کند؛ نام میزبان خود کانفیگ (SNI) هرگز تغییر نمی‌کند. فقط کانفیگ‌هایی که روی TLS یک دامنه را نشان می‌دهند قابل‌اسکن‌اند؛ Hysteria و REALITY قابل‌اسکن نیستند.</string>
+    <string name="clean_ip_scanning">در حال اسکن برای «%1$s»…</string>
+    <string name="clean_ip_progress">%1$d از %2$d بررسی شد</string>
+    <string name="clean_ip_remaining">%1$d کانفیگ دیگر در صف</string>
+    <string name="clean_ip_none">«%1$s»: آی‌پی مناسبی پیدا نشد. آدرس فعلی حفظ شد؛ دوباره اسکن کنید یا بازه را در تنظیمات آی‌پی تمیز بزرگ‌تر کنید.</string>
+    <string name="clean_ip_found">«%1$s»: به %2$s تغییر کرد (%3$d ms)</string>
+    <string name="clean_ip_ok">باشه</string>
+    <string name="clean_ip_depth">چند آدرس امتحان شود</string>
+    <string name="clean_ip_range">بازهٔ آی‌پی سفارشی (اختیاری)</string>
+    <string name="clean_ip_range_hint">104.16.0.0/13, 172.64.0.0/13</string>
+    <string name="clean_ip_range_desc">یک یا چند بلوک CIDR یا آدرس، جدا با ویرگول. برای استفاده از فهرست پیش‌فرض کلودفلر خالی بگذارید.</string>
+    <string name="clean_ip_save">ذخیره</string>
+    <string name="cc_sub_empty">هنوز اشتراکی اضافه نشده. یک لینک اشتراک را بالا بچسبانید تا اضافه شود.</string>
+    <string name="cc_sub_refresh">به‌روزرسانی</string>
+    <string name="cc_sub_refresh_all">به‌روزرسانی همهٔ اشتراک‌ها</string>
+    <string name="cc_sub_refresh_all_desc">فهرست جدید کانفیگ‌ها را همین الان از هر کدام می‌گیرد</string>
+    <string name="cc_sub_footer">اشتراک هنگام باز شدن برنامه (اگر مدتی گذشته باشد) و با زدن «به‌روزرسانی» تازه می‌شود، نه به‌صورت پیوسته در پس‌زمینه. کانفیگ‌هایی که اضافه کرده، اگر اشتراک دیگر نشانشان ندهد خودکار حذف می‌شوند؛ کانفیگ‌هایی که خودتان دستی اضافه کرده‌اید دست‌نخورده می‌مانند.</string>
+    <string name="cc_sub_never_refreshed">هنوز به‌روزرسانی نشده</string>
+    <string name="cc_sub_last_error">به‌روزرسانی آخر ناموفق بود: %1$s</string>
+    <string name="cc_sub_last_ok">%1$d کانفیگ · به‌روزرسانی %2$s</string>
+    <string name="cc_sub_remove_title">این اشتراک حذف شود؟</string>
+    <string name="cc_sub_remove_body">«%1$s» و کانفیگ‌هایی که اضافه کرده حذف می‌شوند. کانفیگ‌هایی که خودتان دستی اضافه کرده‌اید حفظ می‌شوند.</string>
+
+    <string name="guardian_title">محافظ هوشمند اتصال</string>
+    <string name="guardian_nav_desc">پایش بی‌سروصدای سلامت تونل و بازیابی اتصال ضعیف</string>
+    <string name="guardian_intro">از تونل فعال VPN محافظت می‌کند؛ بدون اعلام‌های مکرر و اتصال مجدد غیرضروری.</string>
+    <string name="guardian_group">پایش و بازیابی</string>
+    <string name="guardian_monitor_title">پایش کیفیت اتصال</string>
+    <string name="guardian_monitor_desc">مسیر واقعی تونل را در بازه‌های زمانی بررسی می‌کند و به یک پاسخ کند واکنش نشان نمی‌دهد.</string>
+    <string name="guardian_recovery_title">بازیابی افت شدید کیفیت</string>
+    <string name="guardian_recovery_desc">فقط پس از چند بار تأخیر بحرانی و هنگامی که ترافیک فعالی در تونل نیست، موتور را راه‌اندازی مجدد می‌کند.</string>
+    <string name="guardian_safety_group">نحوه عملکرد</string>
+    <string name="guardian_safety_note">محافظ هیچ پیام یا اعلان اضافه‌ای از خودش نشان نمی‌دهد و کنترل‌های معمول اتصال و قطع اتصال تغییر نمی‌کنند. بازیابی خودکار فقط در پس‌زمینه موتور را دوباره راه‌اندازی می‌کند تا مسیر تونل بازسازی شود. بازیابی تونل کاملاً ازکارافتاده همچنان توسط سیستم ایمنی سرویس VPN انجام می‌شود.</string>
+
+    <!-- دستیار هوشمند TVA -->
+    <string name="back">بازگشت</string>
+    <string name="cancel">لغو</string>
+    <string name="tva_ai_title">هوش مصنوعی TVA</string>
+    <string name="tva_ai_nav_desc">دستیار فنی برای تنظیمات و عیب‌یابی TVA</string>
+    <string name="tva_ai_subtitle">دستیار فنی TVA</string>
+    <string name="tva_ai_settings_title">تنظیمات هوش مصنوعی TVA</string>
+    <string name="tva_ai_settings_nav_desc">کلید API جمینای، مدل، و آزمایش اتصال</string>
+    <string name="tva_ai_open_settings">باز کردن تنظیمات هوش مصنوعی TVA</string>
+    <string name="tva_ai_settings_required">پیش از چت، کلید API جمینای را در «تنظیمات هوش مصنوعی TVA» وارد کن.</string>
+    <string name="tva_ai_go_to_settings">برو به تنظیمات هوش مصنوعی TVA</string>
+    <string name="tva_ai_ready_hint">کلید API جمینای را وارد کن و اتصال را آزمایش کن.</string>
+    <string name="tva_ai_configuration">اتصال به Gemini</string>
+    <string name="tva_ai_api_key">کلید API جمینای</string>
+    <string name="tva_ai_model">شناسه مدل</string>
+    <string name="tva_ai_show_key">نمایش کلید API</string>
+    <string name="tva_ai_hide_key">مخفی کردن کلید API</string>
+    <string name="tva_ai_save">ذخیره</string>
+    <string name="tva_ai_saved">تنظیمات API به‌صورت امن روی این دستگاه ذخیره شد.</string>
+    <string name="tva_ai_test">آزمایش اتصال</string>
+    <string name="tva_ai_verified">اتصال تأیید شد</string>
+    <string name="tva_ai_route_starting">در حال ارسال از طریق VPN متصل شما…</string>
+    <string name="tva_ai_route_retrying">اتصال VPN ناپایدار بود. دوباره تلاش می‌شود…</string>
+    <string name="tva_ai_auto_apply_caption">اعمال پیشنهادها</string>
+    <string name="tva_ai_auto_apply_title">اعمال خودکار پیشنهاد</string>
+    <string name="tva_ai_auto_apply_desc">به‌محض رسیدن پیشنهاد، بدون پرسیدن اعمالش کن. اگر وصل باشی، تونل بلافاصله با تنظیمات جدید دوباره وصل می‌شود.</string>
+    <string name="tva_ai_auto_apply_footer">به‌طور پیش‌فرض خاموش است. وقتی روشن باشد، پنجرهٔ تأیید اصلاً نشان داده نمی‌شود - شامل هشدار اتصال مجدد - ولی بعد از اعمال هم می‌توانی از دکمهٔ واگرد روی هر پاسخ چت استفاده کنی.</string>
+    <string name="tva_ai_ask_ai_rows_caption">صفحات تنظیمات</string>
+    <string name="tva_ai_ask_ai_rows_title">نمایش «بپرس از AI» کنار ردیف‌های تنظیمات</string>
+    <string name="tva_ai_ask_ai_rows_desc">یک آیکون ✨ کوچیک کنار هر ردیف تو صفحات اتصال، ترنسپورت، DNS/روتینگ، آپ‌استریم، Zero Trust، اپ‌ها، امنیت و موتور، برای پرسیدن از جمینای دربارهٔ همون تنظیم. اگه تکراری به نظر می‌رسه، خاموشش کن.</string>
+    <string name="tva_ai_route_notice">درخواست‌های TVA AI از همان اتصال اصلی VPN شما عبور می‌کنند، مثل بقیه ترافیک برنامه؛ مسیر جداگانه‌ای باز نمی‌شود. متن پرسش‌ها برای Gemini به گوگل ارسال می‌شود و تابع سهمیه و هزینه کلید API شماست.</string>
+    <string name="tva_ai_vpn_not_connected">برای استفاده از TVA AI باید به VPN متصل باشی. ابتدا به VPN وصل شو و دوباره امتحان کن.</string>
+    <string name="tva_ai_missing_key">ابتدا کلید API جمینای را وارد کن.</string>
+    <string name="tva_ai_generic_error">درخواست TVA AI انجام نشد.</string>
+    <string name="tva_ai_response_received">پاسخ دریافت شد.</string>
+    <string name="tva_ai_message_hint">پیامت را بنویس…</string>
+    <string name="tva_ai_send">ارسال پیام</string>
+    <string name="tva_ai_optimize">بررسی تنظیمات من</string>
+    <string name="tva_ai_optimize_prompt">تنظیمات فعلی TVA VPN من را بررسی کن و فقط بهبودهای ایمن و مستند پیشنهاد بده. فعلاً چیزی را اعمال نکن.</string>
+    <string name="tva_ai_analyze_logs">تحلیل گزارش اتصال</string>
+    <string name="tva_ai_analyze_logs_prompt">گزارش اتصال پالایش‌شده‌ای را که برنامه فرستاده تحلیل کن. واقعیت‌های مشاهده‌شده را از علت‌های احتمالی جدا کن و مفیدترین اقدام بعدی را پیشنهاد بده.</string>
+    <string name="tva_ai_welcome">سلام! من TVA AI هستم. ساختار فنی این نسخه از TVA VPN را می‌شناسم. می‌توانی درباره تنظیمات، گزارش اتصال، پروتکل‌ها سؤال کنی یا بخواهی تنظیماتت را با رعایت ایمنی بررسی کنم.</string>
+    <string name="tva_ai_working">TVA AI در حال پردازش است…</string>
+    <string name="tva_ai_apply">بررسی و اعمال پیشنهاد</string>
+    <string name="tva_ai_apply_title">تنظیمات پیشنهادی اعمال شود؟</string>
+    <string name="tva_ai_apply_connected_message">VPN متصل است. اعمال این تنظیمات در همین لحظه به راه‌اندازی مجدد تونل اصلی نیاز دارد. می‌توانی آن‌ها را برای اتصال بعدی هم ذخیره کنی.</string>
+    <string name="tva_ai_apply_message">تنظیمات اعتبارسنجی‌شده برای اتصال بعدی VPN ذخیره می‌شوند.</string>
+    <string name="tva_ai_apply_later">اعمال در اتصال بعدی</string>
+    <string name="tva_ai_apply_reconnect">اعمال و اتصال مجدد همین حالا</string>
+    <string name="tva_ai_applied_next_connect">تنظیمات ذخیره شدند و در اتصال بعدی استفاده می‌شوند.</string>
+    <string name="tva_ai_reconnecting">در حال اعمال تنظیمات و راه‌اندازی مجدد VPN…</string>
+    <string name="tva_ai_reconnect_started">تنظیمات اعمال شدند. اتصال مجدد VPN شروع شد.</string>
+    <string name="tva_ai_reconnect_timeout">قطع اتصال VPN به‌موقع کامل نشد. تنظیمات جدید ذخیره شدند، اما تونل فعال راه‌اندازی مجدد نشد.</string>
+    <string name="tva_ai_latency_improved">📶 نتیجه: تأخیر از %1$d به %2$d میلی‌ثانیه رسید — بهتر شد.</string>
+    <string name="tva_ai_latency_worse">📶 نتیجه: تأخیر از %1$d به %2$d میلی‌ثانیه رسید — بدتر شد.</string>
+    <string name="tva_ai_latency_unchanged">📶 نتیجه: تأخیر تقریباً تغییری نکرد (%1$d ← %2$d میلی‌ثانیه).</string>
+    <string name="tva_ai_proposal_rejected">پیشنهاد توسط بررسی‌های ایمنی داخلی رد شد: %1$s</string>
+    <string name="tva_ai_undo">بازگردانی تنظیمات قبلی</string>
+    <string name="tva_ai_undo_done">تنظیمات قبلی بازگردانی شدند.</string>
+    <string name="tva_ai_copy_proposal">کپی جزئیات پیشنهاد</string>
+    <string name="tva_ai_benefit_label">مزیت احتمالی: %1$s</string>
+    <string name="tva_ai_tradeoff_label">ملاحظه: %1$s</string>
+    <string name="tva_ai_confidence_label">میزان اطمینان: %1$d٪</string>
+    <string name="tva_ai_setting_mtu">MTU</string>
+    <string name="tva_ai_setting_protocol">پروتکل</string>
+    <string name="tva_ai_setting_scan_mode">حالت اسکن</string>
+    <string name="tva_ai_setting_ip_version">نسخه IP</string>
+    <string name="tva_ai_setting_noize">پروفایل Noize</string>
+    <string name="tva_ai_setting_keepalive">Keepalive</string>
+    <string name="tva_ai_setting_fragment_preset">حالت تکه‌بندی</string>
+    <string name="tva_ai_setting_quick_reconnect">اتصال مجدد سریع</string>
+    <string name="tva_ai_setting_fast_endpoint_only">فقط Endpoint سریع</string>
+
+    <string name="tva_ai_model_invalid">شناسه مدل Gemini معتبر نیست. فقط از حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره استفاده کن.</string>
+    <string name="tva_ai_key_invalid">کلید API نویسه نامعتبر دارد. بررسی کن که کلید را درست کپی کرده باشی.</string>
+    <string name="tva_ai_key_save_failed">اندروید نتوانست کلید API را به‌صورت امن ذخیره کند. فضای ذخیره‌سازی امن دستگاه را بررسی و دوباره تلاش کن.</string>
+    <string name="tva_ai_key_cleared">کلید API ذخیره‌شده Gemini از این دستگاه حذف شد.</string>
+    <string name="tva_ai_undo_reconnect_started">تنظیمات قبلی بازگردانی شد و اتصال مجدد VPN شروع شد.</string>
+    <string name="quality_degraded">کیفیت اتصال مدتی است ضعیف بوده</string>
+<string name="tagline">آزادی، در یک لمس</string>
+<string name="about_original_title">هستهٔ اتر — ⁨Cluvex Studio⁩</string>
+<string name="about_original_note">موتور اصلی که این برنامه روی آن اجرا می‌شود</string>
+<string name="about_port_title">برنامهٔ اندروید و رابط کاربری — ⁨QW-AI-Code⁩</string>
+<string name="about_port_note">توسعهٔ برنامهٔ اندروید، رابط کاربری و مدیریت کانفیگ‌ها؛ توسعهٔ موتور و هسته به سازندگان بخش بالا تعلق دارد.</string>
+<string name="support_core_title">حمایت از سازنده هسته اتر</string>
+<string name="support_core_image_desc">تصویر پروفایل تلگرام سازندهٔ هستهٔ اتر</string>
+<string name="support_core_body">برای حمایت از سازندهٔ هستهٔ اتر، لطفاً به کانال تلگرام زیر مراجعه کنید:</string>
+<string name="support_core_warning">لطفاً برای این موضوع هیچ پیامی به ⁨QW-AI-Code⁩ ارسال نکنید. ⁨QW-AI-Code⁩ فقط توسعه‌دهندهٔ رابط کاربری (GUI) اتر است و سازندهٔ هستهٔ اتر نیست. برای حمایت از سازندهٔ هسته، مستقیم به آدرس تلگرام زیر مراجعه کنید.</string>
+<string name="support_close">متوجه شدم</string>
+<string name="advanced_open">باز کردن تنظیمات پیشرفته</string>
+<string name="apps_show_system">نمایش برنامه‌های سیستمی</string>
+<string name="apps_system_tag">برنامهٔ سیستمی · %1$s</string>
+<string name="apps_captive_tag">ورود به ⁨Wi-Fi⁩ عمومی (⁨Captive Portal⁩) · %1$s</string>
+<string name="apps_network_tag">اعتبارسنجی شبکه (سیستمی) · %1$s</string>
+<string name="apps_captive_hint">برای ⁨Wi-Fi⁩ هتل، فرودگاه یا کافه: برنامهٔ ورود را از فهرست زیر (و با «نمایش برنامه‌های سیستمی»، اجزای شبکه را هم) انتخاب کنید و «تونل تفکیکی» را روی «به‌جز انتخاب‌شده‌ها» بگذارید تا صفحهٔ ورود بیرون از ⁨VPN⁩ باز شود.</string>
+<string name="state_smart_gate">دروازهٔ هوشمند: در انتظار عبور دادهٔ واقعی…</string>
+<string name="about_signer">گواهی امضا: %1$s</string>
+<string name="about_signer_ok">با گواهی رسمی ⁨Aether⁩ یکسان است.</string>
+<string name="about_signer_bad">این نسخه با کلید شخص دیگری امضا شده، نه توسط پروژهٔ ⁨Aether⁩. یک برنامهٔ ⁨VPN⁩ همهٔ ترافیک شما را می‌بیند — از صفحهٔ رسمی انتشار دوباره نصب کنید.</string>
+<string name="about_signer_unpinned">اثر انگشت رسمی در این بیلد کامپایل نشده، پس همین‌جا قابل بررسی نیست.</string>
+<string name="about_signer_unknown">سیستم گواهی امضایی برای این برنامه گزارش نکرد.</string>
+<string name="about_apk_hash">‏⁨SHA-256⁩ فایل ⁨APK⁩: %1$s</string>
+<string name="about_apk_hash_loading">در حال محاسبه…</string>
+<string name="about_verify_hint">پیش از اعتماد به یک به‌روزرسانی، این هش را با هشی که در صفحهٔ رسمی انتشار برای فایل شما اعلام شده مقایسه کنید.</string>
+<string name="state_killswitch_strict">کیل سوییچ سخت‌گیرانه فعال است: همهٔ ترافیک اینترنت حتی بعد از «قطع اتصال» مسدود می‌ماند تا تونل برگردد. برای تلاش دوباره «اتصال» را بزنید، یا کیل سوییچ سخت‌گیرانه را در تنظیمات خاموش کنید تا مسدودسازی برداشته شود.</string>
+<string name="quick_settings_title">تنظیمات تونل</string>
+<string name="quick_settings_subtitle">اتصال، ترابری، ⁨DNS⁩ و پراکسی بالادست</string>
+<string name="home_animations_title">انیمیشن‌های صفحهٔ اصلی</string>
+<string name="home_animations_desc">برای گوشی‌های ضعیف‌تر، نور آبی (Glow) دور دکمهٔ اتصال و سایر افکت‌های متحرک صفحهٔ اصلی را خاموش می‌کند. دکمهٔ اتصال هنگام اتصال همچنان می‌چرخد و انیمیشن پینگ زنده هم فعال می‌ماند.</string>
+<string name="ai_title">هوش مصنوعی اتر</string>
+<string name="ai_subtitle">‏⁨Gemini⁩ داخل برنامه: توضیح، بهینه‌سازی و چت</string>
+<string name="ai_badge">⁨AI⁩</string>
+<string name="cat_ai">دستیار</string>
+<string name="cat_ai_desc">هر گزینه را توضیح می‌دهد، لاگ را می‌خواند و تنظیمات پیشنهاد می‌کند</string>
+<string name="ai_section_key">کلید ⁨API⁩ جمینای</string>
+<string name="ai_key_label">کلید ⁨API⁩</string>
+<string name="ai_key_hint">⁨AIza⁩…</string>
+<string name="ai_key_help">کلید رایگان را از ⁨Google AI Studio⁩ بگیرید (⁨aistudio.google.com/apikey⁩). این کلید روی همین گوشی و رمزنگاری‌شده با کلید سخت‌افزاری ذخیره می‌شود، فقط برای گوگل فرستاده می‌شود و همیشه از داخل تونل. بازگرداندن تنظیمات برنامه آن را پاک نمی‌کند.</string>
+<string name="ai_key_show">نمایش</string>
+<string name="ai_key_hide">پنهان</string>
+<string name="ai_key_paste">جای‌گذاری</string>
+<string name="ai_key_forget">پاک کردن کلید و فهرست مدل‌ها</string>
+<string name="ai_key_forgotten">کلید ⁨API⁩ پاک شد</string>
+<string name="ai_test">تست اتصال به ⁨API⁩</string>
+<string name="ai_test_hint">کلید را بررسی می‌کند و مدل‌های مجاز آن را فهرست می‌کند</string>
+<string name="ai_test_running">در حال تست…</string>
+<string name="ai_test_ok">سالم است — %1$d مدل از مسیر %2$s در دسترس است</string>
+<string name="ai_test_failed">ناموفق: %1$s</string>
+<string name="ai_section_models">مدل‌هایی که کلید شما می‌تواند استفاده کند</string>
+<string name="ai_model_label">مدل</string>
+<string name="ai_models_count">‏%1$d مدل در دسترس</string>
+<string name="ai_models_empty">هنوز مدلی پیدا نشده است. اول وصل شوید و بعد تست ⁨API⁩ را بزنید: فهرست از خودِ کلید شما خوانده می‌شود، پس دقیقاً همان مدل‌هایی را نشان می‌دهد که آن کلید اجازهٔ استفاده از آن‌ها را دارد.</string>
+<string name="ai_models_refresh">به‌روزرسانی فهرست مدل‌ها</string>
+<string name="ai_section_behaviour">رفتار دستیار</string>
+<string name="ai_auto_optimize">بررسی لاگ در هر بار اتصال</string>
+<string name="ai_auto_optimize_desc">به‌صورت پیش‌فرض خاموش است. با روشن کردن آن، جمینای پس از هر اتصال موفق بخشی پاک‌سازی‌شده از لاگ همین نشست را می‌خواند و تنظیمات مناسب را پیشنهاد می‌دهد، و چت هوش مصنوعی هم هر وقت دربارهٔ لاگ بپرسید، لاگ فعلی را خودکار می‌خواند. آدرس‌ها و شناسه‌ها پیش از ارسال پوشانده می‌شوند.</string>
+<string name="ai_auto_apply">اعمال خودکار پیشنهادها</string>
+<string name="ai_auto_apply_desc">پیشنهادها مستقیم در تنظیمات نوشته شوند، بدون اینکه منتظر تأیید شما بمانند. به‌صورت پیش‌فرض خاموش است، چون تنظیمی که خودش عوض می‌شود از یک اشکال قابل تشخیص نیست.</string>
+<string name="ai_hints">نمایش آیکن ⁨AI⁩ کنار گزینه‌ها</string>
+<string name="ai_hints_desc">روی آیکن کنار هر تنظیم بزنید و جمینای می‌گوید آن تنظیم چیست، چه کاربردی دارد و چطور باید از آن استفاده کرد.</string>
+<string name="ai_chat_open">گفت‌وگو با جمینای</string>
+<string name="ai_chat_subtitle">هر چیزی بپرسید، یا بگویید چه چیزی عوض شود</string>
+<string name="ai_chat_model">مدل: %1$s</string>
+<string name="ai_chat_empty_title">سلام، من هوش مصنوعی اتر هستم</string>
+<string name="ai_chat_empty_body">می‌توانم هر تنظیمی در این برنامه را توضیح بدهم، لاگ همین نشست را بخوانم و تنظیمات پیشنهاد کنم، یا فقط به سؤالتان جواب بدهم.</string>
+<string name="ai_chat_suggest_1">چرا اتصالم الان کند است؟</string>
+<string name="ai_chat_suggest_2">روی دیتای همراه چه پروتکلی بهتر است؟</string>
+<string name="ai_chat_suggest_3">‏⁨MTU⁩ را توضیح بده و بهترینش را انتخاب کن</string>
+<string name="ai_chat_suggest_4">تونل را سخت‌تر قابل تشخیص کن</string>
+<string name="ai_chat_input_hint">از هوش مصنوعی اتر بپرسید…</string>
+<string name="ai_chat_send">ارسال</string>
+<string name="ai_chat_stop">توقف</string>
+<string name="ai_chat_clear">پاک کردن گفت‌وگو</string>
+<string name="ai_chat_thinking">در حال فکر کردن…</string>
+<string name="ai_chat_copy">کپی پاسخ</string>
+<string name="ai_explain_title">این چیست؟</string>
+<string name="ai_explain_loading">در حال پرسیدن از جمینای…</string>
+<string name="ai_explain_failed">%1$s</string>
+<string name="ai_explain_retry">تلاش دوباره</string>
+<string name="ai_advisor_title">مشاور تنظیمات</string>
+<string name="ai_advisor_subtitle">شبکهٔ شما چه می‌کند و چه تنظیماتی با آن می‌خواند</string>
+<string name="ai_advisor_run">بررسی این نشست</string>
+<string name="ai_advisor_running">در حال خواندن لاگ و تحلیل…</string>
+<string name="ai_advisor_idle">جمینای بخشی از لاگ همین نشست را می‌خواند — بدون هیچ اطلاعات محرمانه و با آدرس‌های عمومی ماسک‌شده — و تنظیمات پیشنهاد می‌دهد. تا زمانی که «اعمال» را نزنید هیچ چیزی عوض نمی‌شود.</string>
+<string name="ai_advisor_failed">تحلیل ممکن نشد: %1$s</string>
+<string name="ai_advisor_dpi">به نظر می‌رسد شبکهٔ شما این کار را می‌کند</string>
+<string name="ai_advisor_confidence">اطمینان: %1$s</string>
+<string name="ai_advisor_no_changes">چیزی برای تغییر نیست — این نشست سالم به نظر می‌رسد.</string>
+<string name="ai_confidence_high">بالا</string>
+<string name="ai_confidence_medium">متوسط</string>
+<string name="ai_confidence_low">پایین</string>
+<string name="ai_changes_title">تنظیمات پیشنهادی (%1$d)</string>
+<string name="ai_apply">اعمال</string>
+<string name="ai_applied">اعمال شد</string>
+<string name="ai_apply_note">تنظیمات تونل هنگام راه‌اندازی به موتور داده می‌شوند، پس این تغییرها در اتصال بعدی اثر می‌گذارند.</string>
+<string name="ai_dismiss">بستن</string>
+<string name="ai_gate_no_key">برای استفاده از قابلیت‌های هوش مصنوعی، کلید ⁨API⁩ جمینای خود را وارد کنید.</string>
+<string name="ai_gate_no_model">هنوز مدلی انتخاب نشده است. تست ⁨API⁩ را بزنید تا یکی برایتان انتخاب شود.</string>
+<string name="ai_gate_disconnected">هوش مصنوعی به تونل نیاز دارد. اول وصل شوید: سرویس‌های هوش مصنوعی گوگل مستقیم در دسترس نیستند و ترافیک خودِ اتر عمداً از تونلی که می‌سازد رد نمی‌شود.</string>
+<string name="ai_gate_wrong_mode">حالت شبکه را روی ⁨Aether → Psiphon⁩ بگذارید. سرویس‌های هوش مصنوعی گوگل آدرس‌های خروجی اتر/⁨WARP⁩ را نمی‌پذیرند؛ به همین دلیل هوش مصنوعی فقط در حالت ترکیبی کار می‌کند.</string>
+<string name="ai_gate_fix_key">رفتن به تنظیمات هوش مصنوعی</string>
+<string name="ai_gate_fix_mode">رفتن به تنظیمات اتصال</string>
+<string name="ai_error_bad_key">کلید ⁨API⁩ شما پذیرفته نشد. گوگل در سال ۲۰۲۶ کلیدهای «⁨standard⁩» قدیمی جمینای را بازنشسته کرد — اگر این کلید قبلاً کار می‌کرد، در ⁨Google AI Studio⁩ یک کلید تازه بسازید و همان را بچسبانید.</string>
+<string name="ai_error_rate_limit">به سقف مصرف یا محدودیت سرعت رسیدید. کمی صبر کنید و دوباره امتحان کنید.</string>
+<string name="ai_error_no_model">این مدل برای کلید شما در دسترس نیست. فهرست مدل‌ها را به‌روز کنید.</string>
+<string name="ai_error_transport">از داخل تونل نشد به گوگل رسید.</string>
+<string name="ai_error_protocol">پاسخ گوگل قابل خواندن نبود.</string>
+<string name="ai_error_blocked">جمینای از پاسخ دادن به آن خودداری کرد.</string>
+<string name="ai_privacy_title">چه چیزی از گوشی شما بیرون می‌رود</string>
+<string name="ai_privacy_body">فقط چیزی که هر درخواست لازم دارد: متن پرسش شما، نام تنظیمی که دربارهٔ آن پرسیده‌اید و مقدارهای فعلی تنظیمات. تحلیل لاگ یک بخش پاک‌سازی‌شده از لاگ را هم اضافه می‌کند: اطلاعات محرمانه حذف و آدرس‌های عمومی تا /16 ماسک می‌شوند. همهٔ این‌ها از داخل تونل به گوگل می‌رسند، هرگز به‌صورت مستقیم.</string>
+<string name="ai_scope_title">هوش مصنوعی چه چیزی را می‌تواند تغییر دهد</string>
+<string name="ai_scope_body">فقط تنظیمات بهینه‌سازی: پروتکل، مبهم‌سازی، ⁨MTU⁩، تکه‌تکه‌کردن، ⁨DNS⁩، رفتار اتصال مجدد و مانند این‌ها. هرگز نمی‌تواند حالت شبکه، پراکسی بالادست، قواعد مسیریابی، اینکه کدام برنامه‌ها از تونل رد می‌شوند یا هیچ اطلاعات محرمانه‌ای را عوض کند — این‌ها تعیین می‌کنند کدام ترافیک محافظت می‌شود، پس در دست خودتان می‌مانند.</string>
+<string name="ai_error_server">سرویس هوش مصنوعی گوگل نتوانست پاسخ دهد. مشکل از سمت گوگل است، نه از اتصال شما.</string>
+<string name="ai_error_truncated">پاسخ پیش از تمام شدن قطع شد. دوباره تلاش کنید.</string>
+<string name="ai_advisor_unreadable">مدل دو بار پشت سر هم پاسخ را در قالبی که برنامه لازم دارد نداد. دوباره تلاش کنید یا مدل دیگری انتخاب کنید.</string>
+<string name="ai_advisor_empty_log">هنوز چیزی در گزارش اتصال برای تحلیل وجود ندارد. اول وصل شوید، بعد تحلیل را اجرا کنید.</string>
+<string name="ai_models_none_allowed">کلید شما به گوگل می‌رسد، اما هیچ‌کدام از مدل‌هایی که این برنامه پشتیبانی می‌کند برای آن در دسترس نیست. مدل‌های پشتیبانی‌شده:\n%1$s</string>
+<string name="ai_models_filtered">فقط مدل‌های ⁨Flash⁩ پشتیبانی‌شده نمایش داده می‌شوند</string>
+<string name="ai_models_help">فقط مدل‌های سریع ⁨Flash⁩ که روی کلید رایگان قابل‌اعتماد پاسخ می‌دهند نمایش داده می‌شوند. ⁨Gemini 3.1 Flash-Lite⁩ پیش‌فرض است چون بیشترین سقف مصرف روزانهٔ رایگان را دارد؛ مدل‌های جدیدتر ⁨Flash⁩ سریع‌ترند اما زودتر به سقف روزانه می‌رسند. مدل‌های تصویر، ویدئو، صوت و ⁨Pro⁩ پنهان شده‌اند.</string>
+<string name="ai_model_desc_default">پیش‌فرض · سقف مصرف روزانهٔ بالا، بهینه برای استفادهٔ مداوم</string>
+<string name="ai_model_desc_fast">سرعت بالا · رسیدن سریع‌تر به سقف محدودیت روزانه</string>
+<string name="ai_model_desc_alt">خانوادهٔ ⁨Flash-Lite⁩ · سقف روزانهٔ بالا (نسخهٔ پیش‌نمایش/نام مستعار)</string>
+<string name="ai_applied_dialog_title">برای اتصال بعدی ذخیره شد</string>
+<string name="ai_applied_dialog_body">تنظیمات جدید ذخیره شد، اما تونل همچنان با تنظیمات قبلی در حال اجراست. تنظیمات تونل هنگام شروع به موتور داده می‌شود؛ پس یک‌بار قطع و دوباره وصل کنید تا اعمال شوند.</string>
+<string name="ai_applied_dialog_ok">متوجه شدم</string>
+<string name="ai_explain_ask_chat">متوجه نشدید؟ از دستیار بپرسید</string>
+<string name="ai_chat_retry">تلاش مجدد</string>
+<string name="ai_chat_edit">ویرایش</string>
+<string name="ai_chat_delete">حذف</string>
+<string name="ai_chat_edited">ویرایش‌شده</string>
+<string name="ai_chat_cancel">انصراف</string>
+<string name="ai_chat_edit_title">ویرایش پیام</string>
+<string name="ai_chat_edit_send">ارسال دوباره</string>
+<string name="ai_chat_edit_note">هر چیزی پس از این پیام حذف می‌شود و دستیار به پرسش ویرایش‌شده پاسخ می‌دهد.</string>
+<string name="ai_chat_selected">‏%1$d مورد انتخاب شد</string>
+<string name="ai_chat_select_all">انتخاب همه</string>
+<string name="ai_chat_selection_cancel">لغو انتخاب</string>
+<string name="ai_chat_delete_selected">حذف موارد انتخاب‌شده</string>
+<string name="ai_chat_delete_title">‏%1$d پیام حذف شود؟</string>
+<string name="ai_chat_delete_body">این کار قابل بازگشت نیست. پیام‌های حذف‌شده دیگر به‌عنوان زمینهٔ گفت‌وگو برای دستیار فرستاده نمی‌شوند.</string>
+<string name="ai_chat_delete_confirm">حذف</string>
+<string name="state_smart_comparing">مقایسهٔ مسیرهای سالم (پینگ و سرعت)…</string>
+<string name="api_address_label">نشانی ⁨WARP API⁩</string>
+<string name="api_address_help">آی‌پی یا نام، با پورت اختیاری. خالی یعنی پیش‌فرض.</string>
+<string name="announcements_title">پیام‌ها و اطلاعیه‌ها</string>
+<string name="announcements_desc">تازه‌های این نسخه و راهنمای اتصال، هر زمان که خواستید</string>
+<string name="announcements_version">نسخهٔ %1$s</string>
+<string name="announcements_footer">همهٔ پیام‌های به‌روزرسانی اینجا بایگانی می‌شوند. برای خواندن دوباره روی هر کدام بزنید.</string>
+<string name="cc_auto">انتخاب خودکار / کمترین پینگ</string>
+<string name="cc_auto_desc">هنگام اتصال، کانفیگ‌های مجاز گروه فعال (یا لینک کانفیگ) دوره‌ای تست می‌شوند و به سرور بهتر اتصال مجدد انجام می‌شود؛ وقفهٔ کوتاه طبیعی است.</string>
+<string name="cc_health_interval">بازهٔ پایش سلامت</string>
+<string name="cc_manual">کانفیگ‌ها</string>
+<string name="cc_subscriptions">لینک‌های واردشده</string>
+<string name="cc_all_groups">همهٔ گروه‌ها</string>
+<string name="cc_group_new">تب جدید</string>
+<string name="cc_group_edit">ویرایش تب</string>
+<string name="cc_group_name">نام</string>
+<string name="cc_group_save">ذخیره</string>
+<string name="cc_move_group">انتقال به تب</string>
+<string name="cc_ungrouped">بدون تب</string>
+<string name="cc_sub_new">افزودن لینک</string>
+<string name="cc_sub_update">به‌روزرسانی لینک</string>
+<string name="cc_sub_url">آدرس لینک</string>
+<string name="cc_sub_updated">لینک به‌روز شد</string>
+<string name="cc_tab_all">همه</string>
+<string name="cc_add_config">افزودن کانفیگ</string>
+<string name="cc_col_name">نام سرور</string>
+<string name="cc_col_type">نوع</string>
+<string name="cc_col_protocol">پروتکل</string>
+<string name="cc_col_ping">پینگ</string>
+<string name="cc_col_port">پورت</string>
+<string name="cc_col_actions">مدیریت</string>
+<string name="cc_subscription_record">لینک واردشده</string>
+<string name="cc_ping_failed_short">ناموفق</string>
+<string name="cc_manage_short">مدیریت</string>
+<string name="cc_sub_delete_confirm">لینک کانفیگ %1$s و کانفیگ‌های دانلودشدهٔ آن حذف شوند؟</string>
+<string name="cc_table_footer">پینگ و منوی هر سرور همیشه در دید هستند. ستون‌های میانی نوع، پروتکل و پورت اسکرول می‌شوند. نتیجهٔ ناموفق با وضعیت تشخیصی نمایش داده می‌شود؛ پورت کانفیگ قفل‌شده مخفی می‌ماند.</string>
+<string name="state_selecting">در حال انتخاب بهترین سرور…</string>
+<string name="cc_custom_tab">تب سفارشی کاربر</string>
+<string name="cc_server_ping">نام سرور / پینگ</string>
+<string name="cc_link_source">لینک واردشده</string>
+<string name="err_vpn_permission_unavailable">صفحهٔ مجوز VPN روی این دستگاه در دسترس نیست.</string>
+<string name="cc_sort_ping_desc">اول بیشترین تأخیر</string>
+<string name="cc_sort_ping_desc_summary">خاموش: اول کمترین تأخیر. کانفیگ‌های ناموفق یا تست‌نشده همیشه در انتها می‌مانند.</string>
+<string name="game_mode_title">حالت بازی (DNS اختصاصی)</string>
+<string name="game_mode_summary">تا وقتی روشن است، موتور اتر از DNSهای زیر استفاده می‌کند. در حالت خاموش رفتار فعلی حفظ می‌شود. کاهش پینگ تضمین نمی‌شود.</string>
+<string name="game_dns_label">DNS حالت بازی</string>
+<string name="game_dns_invalid">هیچ نشانی معتبری وارد نشده؛ تنظیم DNS معمولی استفاده می‌شود.</string>
+<string name="preset_default_name">پیش‌فرض</string>
+<string name="preset_preserved_name">تنظیمات ذخیره‌شده</string>
+<string name="preset_save_as_new">ذخیرهٔ تنظیمات فعلی به‌عنوان پروفایل جدید</string>
+<string name="preset_delete">حذف این پروفایل</string>
+<string name="preset_name_hint">نام پروفایل</string>
+<string name="preset_locked_hint">برای تغییر پروفایل، ابتدا اتصال را قطع کنید</string>
+<string name="preset_save">ذخیره</string>
+<string name="preset_cancel">انصراف</string>
+<string name="preset_import">ورود تنظیمات</string>
+<string name="preset_export">خروجی پروفایل انتخاب‌شده (غیرمحرمانه)</string>
+<string name="preset_import_preview">%1$d پروفایل وارد شود؟ تا انتخاب یک پروفایل، تنظیمات فعلی تغییر نمی‌کند. اطلاعات ورود پراکسی، رازهای Zero Trust و داده سرورهای سفارشی منتقل نمی‌شوند.</string>
+<string name="preset_export_done">تنظیمات بدون اطلاعات ورود و سرورهای سفارشی صادر شد.</string>
+<string name="preset_operation_failed">عملیات پروفایل انجام نشد؛ ممکن است ذخیره‌سازی در دسترس نباشد یا فایل تنظیمات معتبر نباشد.</string>
+<string name="cc_delete_tab_title">حذف تب و کانفیگ‌های آن</string>
+<string name="cc_delete_tab_confirm">تب «%1$s» و تمام کانفیگ‌های داخل آن حذف شوند؟ این کار برگشت‌پذیر نیست. تب «همه» حذف نمی‌شود.</string>
+<string name="cc_ping_all_short">پینگ همه</string>
+<string name="cc_select">انتخاب</string>
+<string name="cc_select_done">پایان انتخاب</string>
+<string name="cc_speed_test">تست سرعت دانلود / آپلود</string>
+<string name="cc_speed_running">در حال سنجش سرعت واقعی…</string>
+<string name="cc_speed_failed">نتیجه‌ای دریافت نشد؛ پراکسی یا مقصد آزمون در دسترس نیست</string>
+<string name="cc_speed_consent">این آزمون فقط از همین سرور عبور می‌کند و در هر تلاش حدود ۱۰ مگابایت دادهٔ آزمایشی مصرف می‌کند. ممکن است هزینهٔ اینترنت همراه داشته باشد. هیچ فایل شخصی آپلود نمی‌شود.</string>
+<string name="cc_speed_start">شروع آزمون</string>
+<string name="connection_sound_title">صدای اتصال و قطع اتصال</string>
+<string name="connection_sound_summary">پخش صدای کوتاه هنگام اتصال و قطع اتصال؛ حالت بی‌صدا رعایت می‌شود.</string>
+<string name="cip_title">اسکنر IP تمیز</string>
+<string name="cip_notice">اسکن لبه‌های عمومی کلودفلر برای هر IP سالم تا ۱ مگابایت و در مجموع احتمالاً صدها مگابایت داده مصرف می‌کند؛ ممکن است هزینهٔ اینترنت داشته باشد. نتایج اولیه فقط سلامت لبه را نشان می‌دهند؛ اعمال روی سرور نیازمند پینگ واقعی و ۳ تأیید پایداری است. ابتدا اتصال را قطع کنید. سرورهای قفل‌شده یا ناسازگار تغییر نمی‌کنند.</string>
+<string name="cip_profile">عمق اسکن</string>
+<string name="cip_fast">سریع</string>
+<string name="cip_balanced">متعادل</string>
+<string name="cip_deep">عمیق</string>
+<string name="cip_manual_ceiling">استفاده از محدودیت دستی پینگ</string>
+<string name="cip_ceiling">بیشینهٔ پینگ مجاز (میلی‌ثانیه)</string>
+<string name="cip_start">شروع اسکن</string>
+<string name="cip_stop">توقف اسکن</string>
+<string name="cip_probing">در حال اسکن آی‌پی‌های کلودفلر… %1$d%%</string>
+<string name="cip_validating">در حال سنجش پینگ واقعی پراکسی… %1$d%%</string>
+<string name="cip_locked">ابتدا اتصال و هر آزمون پینگ در حال اجرا را متوقف کنید.</string>
+<string name="cip_cancelled">اسکن متوقف شد؛ IP تأییدنشده‌ای اعمال نشد.</string>
+<string name="cip_failed">اسکن ناموفق بود یا سرور تغییر کرد؛ هیچ آدرس تأییدنشده‌ای ذخیره نشد.</string>
+<string name="cip_empty">لبهٔ سالمی پیدا نشد؛ اسکن عمیق‌تر یا شبکهٔ دیگری را امتحان کنید.</string>
+<string name="cip_applied">آدرس تأییدشده برای %1$d سرور ثبت شد.</string>
+<string name="cip_unchanged">کاندیدای واجد شرایط با پینگ واقعی پایدار پیدا نشد؛ آدرس فعلی حفظ شد.</string>
+<string name="cip_server_shortcut">اسکن / تغییر IP تمیز</string>
+<string name="cip_settings_title">تنظیمات اسکن آی‌پی تمیز</string>
+<string name="cip_settings_summary">سختی اسکن و سقف دستی پینگ واقعی برای اسکن تکی و گروهی</string>
+<string name="cip_profiles_desc">میزان سختی کار اسکنر آی‌پی تمیز؛ هم برای اسکن تکی و هم اسکن گروهی.</string>
+<string name="cip_fast_desc">سریع و سطحی — کمترین تعداد کاندیدا و کمترین زمان انتظار.</string>
+<string name="cip_balanced_desc">پیش‌فرض — ترکیبی متعادل از عمق و سرعت.</string>
+<string name="cip_deep_desc">کامل‌ترین و کندترین حالت — وقتی اسکن چیزی پیدا نمی‌کند استفاده کنید.</string>
+<string name="cip_profile_detail">بودجه %1$d · وقفه %2$d میلی‌ثانیه · تلاش %3$d · موازی %4$d</string>
+<string name="cip_manual_desc">روشن: اولین آی‌پی پایدار در محدودهٔ زیر پذیرفته می‌شود. خاموش: کمترین پینگ واقعی پایدار میان کاندیداهای آزمایش‌شده انتخاب می‌شود.</string>
+<string name="cip_limit_error">عددی بین ۵۰ تا ۵۰۰۰ وارد کنید. تا ورود مقدار معتبر، آخرین محدودیت معتبر ذخیره‌شده استفاده می‌شود.</string>
+<string name="cip_limit_policy">بازهٔ مجاز ۵۰ تا ۵۰۰۰ میلی‌ثانیه است. اگر هیچ کاندیدای تأییدشده‌ای زیر سقف فعال نباشد، آدرس فعلی سرور حفظ می‌شود.</string>
+<string name="cip_scan_all">اسکن آی‌پی تمیزِ سرورهای این تب</string>
+<string name="cip_group_progress">در حال اسکن سرور %1$d از %2$d</string>
+<string name="cip_result_dismiss">بستن نتیجهٔ اسکن</string>
+<string name="cc_err_active_tab_empty">تب انتخاب‌شده سرور قابل اتصال ندارد؛ تب یا سرور دیگری را انتخاب کنید.</string>
+<string name="cat_display_sound">نمایش و صدا</string>
+<string name="exit_country_search">جستجوی کشور</string>
+<string name="cip_custom_title">رنج آی‌پی سفارشی کلودفلر</string>
+<string name="cip_custom_enable">استفاده از رنج‌های آی‌پی خودم</string>
+<string name="cip_custom_desc">روشن: اسکنر برای پیدا کردن آی‌پی تمیز فقط داخل رنج‌هایی که پایین وارد می‌کنید می‌گردد، نه رنج‌های پیش‌فرض کلودفلر.</string>
+<string name="cip_custom_label">رنج‌های آی‌پی</string>
+<string name="cip_custom_hint">هر مورد در یک خط: CIDR (104.16.0.0/20)، آی‌پی تکی (104.16.1.5) یا بازه (104.16.1.1-104.16.1.80). فقط IPv4 عمومی.</string>
+<string name="cip_custom_invalid">مورد نامعتبر یا غیرعمومی: %1$s</string>
+<string name="cip_custom_count">%1$d رنج، %2$s آدرس</string>
+<string name="cip_custom_none">رنج سفارشی روشن است اما رنج معتبری وارد نشده. یک رنج اضافه کنید یا گزینه را خاموش کنید.</string>
+<string name="tls24_names_caption">نام سرور (⁨SNI⁩)</string>
+<string name="api_sni_label">نام سرور ⁨API⁩ (⁨SNI⁩)</string>
+<string name="api_sni_help">نام سروری که ⁨ClientHello⁩ آن فراخوانی‌های ⁨API⁩ می‌فرستد.</string>
+<string name="api_host_label">هاست ⁨API⁩</string>
+<string name="api_host_help">هاست ⁨HTTP⁩ آن فراخوانی‌های ⁨API⁩.</string>
+<string name="tls24_cert_caption">بررسی گواهی</string>
+<string name="trust_anchors_label">شناسه‌های لنگر اعتماد</string>
+<string name="trust_anchors_help">شناسه‌های نقطه‌دار که با دونقطه جدا می‌شوند. خالی = هیچ.</string>
+<string name="cert_compression_label">فشرده‌سازی گواهی</string>
+<string name="tls24_off">خاموش</string>
+<string name="tls13_ciphers_label">مجموعه رمزهای ⁨TLS 1.3⁩</string>
+<string name="tls13_ciphers_help">نام‌های استاندارد به ترتیب و با دونقطه. خالی = پیش‌فرض ⁨Chrome⁩.</string>
+<string name="key_shares_label">اشتراک کلید</string>
+<string name="key_shares_help">گروه‌هایی که اشتراک کلید می‌گیرند؛ هرکدام باید یکی از گروه‌های ⁨TLS⁩ باشد. خالی = پیش‌فرض ⁨Chrome⁩.</string>
+<string name="sigalgs_label">الگوریتم‌های امضا</string>
+<string name="sigalgs_help">نام‌های ⁨BoringSSL⁩ با دونقطه جدا می‌شوند. خالی = پیش‌فرض هسته.</string>
+<string name="alps_label">⁨ALPS⁩</string>
+<string name="alps_new">جدید</string>
+<string name="alps_old">قدیمی</string>
+<string name="server_padding_label">پدینگ سرور (بایت)</string>
+<string name="server_padding_help">بایت‌های پدینگ درخواستی از سرور، ۰ تا ۶۵۵۳۵. خالی = هیچ.</string>
+<string name="grease_sigalgs_title">⁨GREASE⁩ در الگوریتم امضا</string>
+<string name="grease_sigalgs_desc">مانند ⁨Chrome⁩ یک مقدار ⁨GREASE⁩ در ابتدای الگوریتم‌های امضا قرار می‌گیرد.</string>
+<string name="ech_grease_title">⁨ECH GREASE⁩</string>
+<string name="ech_grease_desc">وقتی کلید ⁨ECH⁩ ارائه نمی‌شود، افزونهٔ ⁨GREASE⁩ برای ⁨ECH⁩ فرستاده می‌شود.</string>
+<string name="no_ocsp_title">غیرفعال‌کردن ⁨OCSP stapling⁩</string>
+<string name="no_ocsp_desc">افزونهٔ ⁨status_request⁩ حذف می‌شود.</string>
+<string name="no_sct_title">غیرفعال‌کردن ⁨SCT⁩</string>
+<string name="no_sct_desc">افزونهٔ ⁨signed_certificate_timestamp⁩ حذف می‌شود.</string>
+<string name="no_ticket_title">غیرفعال‌کردن تیکت نشست</string>
+<string name="no_ticket_desc">افزونهٔ ⁨session_ticket⁩ حذف می‌شود.</string>
+<string name="no_perm_title">غیرفعال‌کردن جابه‌جایی افزونه‌ها</string>
+<string name="no_perm_desc">به‌جای جابه‌جایی تصادفی ⁨Chrome⁩ در هر دست‌دهی، ترتیب افزونه‌ها ثابت می‌ماند.</string>
+<string name="err_vpn_consent_denied">اندروید مجوز ⁨VPN⁩ را نداد. برای تلاش دوباره، دکمهٔ اتصال را بزنید.</string>
+<string name="vpn_consent_title">مجوز ⁨VPN⁩ داده نشد</string>
+<string name="vpn_consent_body_silent">اندروید صفحهٔ مجوز ⁨VPN⁩ را پیش از نمایش بست و اتر نتوانست اتصال را شروع کند.\n\nتقریباً همیشه دلیلش این است که یک برنامهٔ ⁨VPN⁩ دیگر روی «همیشه روشن» (⁨Always-on VPN⁩) تنظیم شده، یا پروفایل کاری، پوشهٔ امن (⁨Secure Folder⁩) یا سیاست مدیریت دستگاه اجازهٔ تغییر ⁨VPN⁩ را نمی‌دهد.\n\nتنظیمات ⁨VPN⁩ را باز کنید (در سامسونگ: تنظیمات › اتصالات › تنظیمات بیشتر اتصال › ⁨VPN⁩)، تنظیمات آن برنامهٔ دیگر را باز کنید، «⁨Always-on VPN⁩» و «مسدودکردن اتصال‌های بدون ⁨VPN⁩» را خاموش کنید و دوباره دکمهٔ اتصال را بزنید.</string>
+<string name="vpn_consent_body_cancelled">درخواست مجوز ⁨VPN⁩ بدون زدن «تأیید» بسته شد و اتر نتوانست اتصال را شروع کند.\n\nاگر دکمهٔ «تأیید» واکنش نشان نداد، برنامه‌ای که روی صفحه نمایش داده می‌شود جلوی آن را گرفته است (فیلتر نور آبی، کم‌نورکنندهٔ صفحه، حباب‌های شناور، ضبط صفحه). آن را لحظه‌ای خاموش کنید و دوباره دکمهٔ اتصال را بزنید.\n\nاگر برنامهٔ ⁨VPN⁩ دیگری روی «⁨Always-on VPN⁩» است، اول همان گزینه را در تنظیمات ⁨VPN⁩ خاموش کنید.</string>
+<string name="vpn_consent_open_settings">باز کردن تنظیمات ⁨VPN⁩</string>
+<string name="vpn_consent_close">بستن</string>
+<string name="cc_quick_ping">تست پینگ</string>
+<string name="cc_quick_speed">تست سرعت</string>
+<string name="cc_quick_delete">حذف</string>
+<string name="cc_sort_by">مرتب‌سازی سرورها بر اساس</string>
+<string name="cc_sort_by_desc">پینگ، یا سرعت دانلود / آپلودِ سنجیده‌شده با تست سرعت (سریع‌ترین بالا).</string>
+<string name="cc_sort_ping">پینگ</string>
+<string name="cc_sort_download">سرعت دانلود</string>
+<string name="cc_sort_upload">سرعت آپلود</string>
+<string name="cc_speed_all">تست سرعت همه</string>
+<string name="cc_speed_all_running">در حال تست سرعت…</string>
+<string name="cc_speed_all_consent">از راه هر یک از %1$d سرورِ این تب، یکی پس از دیگری، دادهٔ آزمایشی دانلود و آپلود می‌کند (حدود ۱۰ مگابایت برای هر سرور). سرورهایی که آخرین پینگشان ناموفق بوده رد می‌شوند. ممکن است هزینهٔ اینترنت همراه داشته باشد.</string>
+<string name="app_traffic_self">اتر (تونل)</string>
+<string name="app_traffic_removed">برنامه‌های حذف‌شده</string>
+<string name="app_traffic_tethering">هات‌اسپات / اشتراک اینترنت</string>
+<string name="app_traffic_system">سیستم اندروید</string>
+<string name="cd_ping_title">جزئیات تأخیر (پینگ)</string>
+<string name="cd_ping_last">آخرین</string>
+<string name="cd_ping_min">کمینه</string>
+<string name="cd_ping_max">بیشینه</string>
+<string name="cd_ping_avg">میانگین</string>
+<string name="cd_ping_jitter">جیتر (نوسان)</string>
+<string name="cd_ping_loss">پکت لاس (از دست رفتن)</string>
+<string name="cd_ping_samples">پاسخ‌داده / کل آزمون‌ها</string>
+<string name="cd_ping_note">از درون همین تونل و با یک درخواست ⁨HTTPS⁩ با بررسی گواهی، از شروع همین اتصال سنجیده شده است. آزمونی که پاسخ نگیرد از دست رفته حساب می‌شود.</string>
+<string name="cd_ping_burst">۱۰ بار اندازه بگیر</string>
+<string name="cd_ping_measuring">در حال اندازه‌گیری…</string>
+<string name="cd_close">بستن</string>
+<string name="cd_node_aether">هستهٔ اتر: تونل ⁨WARP⁩ / ⁨MASQUE⁩ کلادفلر</string>
+<string name="cd_node_tor">شبکهٔ تور: سه رله</string>
+<string name="cd_node_psiphon">شبکهٔ سایفون</string>
+<string name="cd_node_config">کانفیگ شخصی شما (⁨Xray⁩)</string>
+<string name="cd_chain_title">زنجیرهٔ اتصال</string>
+<string name="cd_chain_offline">متصل نیستید. برای دیدن نودهایی که ترافیک از آن‌ها می‌گذرد وصل شوید.</string>
+<string name="cd_chain_device">این دستگاه</string>
+<string name="cd_chain_internet">اینترنت</string>
+<string name="cd_role_single">تنها نود: شبکهٔ شما آن را می‌بیند و سایت‌ها نشانی آن را</string>
+<string name="cd_role_first">نود اول: تنها نودی که شبکهٔ شما (و ⁨DPI⁩ آن) می‌بیند</string>
+<string name="cd_role_exit">نود خروجی: سایت‌ها نشانی این نود را می‌بینند</string>
+<string name="cd_role_middle">نود میانی: ترافیک را بین بقیه جابه‌جا می‌کند</string>
+<string name="cd_traffic_title">جزئیات ترافیک</string>
+<string name="cd_traffic_apps">برنامه‌هایی که از اینترنت استفاده می‌کنند</string>
+<string name="cd_traffic_access_needed">اندروید آمار ترافیک هر برنامه را فقط وقتی می‌دهد که «دسترسی به میزان استفاده» را برای اتر روشن کنید. این اعداد از دستگاه خارج نمی‌شوند.</string>
+<string name="cd_traffic_grant">اجازهٔ دسترسی به میزان استفاده</string>
+<string name="cd_traffic_none">هنوز ترافیکی ثبت نشده است.</string>
+<string name="cd_traffic_note">اعداد از آمار شبکهٔ اندروید می‌آیند که با کمی تأخیر به‌روز می‌شود و در بازه‌های زمانی شمرده می‌شود. «اکنون» یعنی ترافیک آن برنامه در چند ثانیهٔ اخیر بیشتر شده است.</string>
+<string name="cd_traffic_active">اکنون</string>
+<string name="chain_core_config">کانفیگ</string>
+<string name="chain_core_config_desc">سرور ⁨V2Ray⁩ / ⁨Xray⁩ / نپستر شخصی شما</string>
+<string name="chain_core_aether_desc">⁨WARP⁩ یا ⁨MASQUE⁩ کلادفلر، با حالت هوشمند و ضد ⁨DPI⁩</string>
+<string name="chain_core_psiphon_desc">شبکهٔ سایفون، کشور خروجی خودکار یا انتخابی</string>
+<string name="chain_core_tor_desc">شبکهٔ تور، با بریج وقتی مسدود است</string>
+<string name="chain_builder_title">زنجیرهٔ اتصال</string>
+<string name="chain_node_count">تعداد نودها</string>
+<string name="chain_nodes_n">%1$d</string>
+<string name="chain_node_title">نود %1$d</string>
+<string name="chain_node_settings">تنظیمات %1$s</string>
+<string name="chain_node_shown">در پایین نمایش داده شده</string>
+<string name="chain_need_config">این زنجیره به یک کانفیگ شخصی نیاز دارد. در بخش کانفیگ‌های سفارشی یکی اضافه یا انتخاب کنید.</string>
+<string name="chain_aether_transport">ترابری و ضد ⁨DPI⁩</string>
+<string name="chain_aether_transport_desc">⁨MASQUE⁩ روی ⁨HTTP/2⁩ یا ⁨HTTP/3⁩، میزان مبهم‌سازی و تکه‌تکه‌سازی ⁨TLS⁩</string>
+<string name="chain_show_all">نمایش همهٔ تنظیمات اتصال</string>
+<string name="chain_builder_footer">تعداد نودهای زنجیره و هستهٔ هر نود را به ترتیبی که ترافیک از گوشی خارج می‌شود انتخاب کنید. با زدن تنظیمات هر نود فقط گزینه‌های همان هسته نمایش داده می‌شود.</string>
+<string name="diag_share_title">ارسال گزارش عیب‌یابی</string>
+<string name="diag_share_desc">پیشنهاد ارسال گزارش کرش‌ها و اتصال‌های ناموفق به سازندگان در گیت‌هاب. گزارش پاک‌سازی می‌شود (بدون ⁨IP⁩، سرور یا کلید) و فقط وقتی خودتان ثبتش کنید ارسال می‌شود.</string>
+<string name="diag_share_now">همین حالا گزارش عیب‌یابی بفرست</string>
+<string name="diag_share_send">ارسال گزارش</string>
+<string name="diag_share_not_now">الان نه</string>
+<string name="diag_share_failed_title">اتصال ناموفق بود</string>
+<string name="diag_share_failed_body">گزارش عیب‌یابی برای سازندگان فرستاده شود؟ شامل لاگِ پاک‌سازی‌شدهٔ همین تلاش است، بدون ⁨IP⁩، سرور یا کلید. می‌توانید این پیشنهاد را در تنظیمات خاموش کنید.</string>
+<string name="diag_share_paste_hint">گزارش کاملِ پاک‌سازی‌شده در کلیپ‌بورد کپی شد. پیش از ثبت، آن را اینجا جای‌گذاری کنید.</string>
+<string name="chain_three_needs_config">زنجیرهٔ ۳ نودی همیشه یک کانفیگ دارد: هسته حداکثر دو تا از ⁨Aether⁩، ⁨Psiphon⁩ و ⁨Tor⁩ را پشت سر هم اجرا می‌کند و نود سوم کانفیگ خود شماست (اول یا آخر).</string>
+<string name="smart_gate_title">دروازهٔ هوشمند اتصال</string>
+<string name="smart_gate_desc">همیشه فعال است و تنظیمی لازم ندارد. «متصل» فقط وقتی نشان داده می‌شود که داده واقعاً از تونل رد و بدل شده باشد؛ معمولاً در کمتر از یک ثانیه. پس اتصال فیک ممکن نیست. گزینهٔ قدیمی راستی‌آزمایی حذف شد: باعث می‌شد ⁨MASQUE⁩ وصل نشود و اتصال‌ها کند شوند.</string>
+<string name="sni_list_caption">نام سرور ⁨MASQUE⁩ ⁨(SNI)⁩</string>
+<string name="sni_list_label">نام‌هایی که امتحان می‌شوند، هرکدام در یک خط</string>
+<string name="sni_list_help">‏%1$d نام. پیش از اتصال روی همین شبکه تست می‌شوند؛ نام‌های مسدود به انتهای فهرست می‌روند و اگر تلاشی شکست بخورد، نام بعدی امتحان می‌شود.</string>
+<string name="sni_list_empty_uses_default">فهرست خالی است، پس نام‌های پیش‌فرض استفاده می‌شوند (اول ⁨chatgpt.com⁩).</string>
+<string name="sni_list_invalid">نام سرور معتبر نیست و نادیده گرفته شد: %1$s</string>
+<string name="sni_list_add_suggested">افزودن نام‌های پیشنهادی</string>
+<string name="sni_list_restore_default">بازگردانی پیش‌فرض</string>
+<string name="sni_list_verified">تأییدشده روی این شبکه: %1$s</string>
+<string name="sni_list_not_verified">هنوز هیچ نامی روی این شبکه تأیید نشده است.</string>
+<string name="sni_list_blocked">روی این شبکه مسدود است (آخر امتحان می‌شود): %1$s</string>
+<string name="sni_list_footer">نمونه: ⁨chatgpt.com⁩، ⁨speed.cloudflare.com⁩، ⁨www.speedtest.net⁩، هرکدام در یک خط. نامی که ترافیک واقعی از آن رد شد، برای هر شبکه جداگانه به خاطر سپرده می‌شود.</string>
+<string name="err_tun_establish">اندروید پس از %1$d بار تلاش رابط ⁨VPN⁩ را نساخت: %2$s</string>
+<string name="err_tun_revoked">اندروید ساخت رابط ⁨VPN⁩ را رد کرد. احتمالاً برنامهٔ ⁨VPN⁩ دیگری فعال است یا مجوز ⁨VPN⁩ لغو شده. به «تنظیمات اندروید ← شبکه ← ⁨VPN⁩» بروید، برنامه‌های ⁨VPN⁩ دیگر و گزینهٔ «⁨VPN⁩ همیشه روشن» آن‌ها را خاموش کنید و دوباره وصل شوید.</string>
+<string name="backend_help_lantern">فقط لنترن، بدون تونل اتر. هستهٔ متن‌باز ⁨Lantern⁩ خودش سرورهای رایگانش را پیدا می‌کند (بدون حساب کاربری و بدون واردکردن سرور) و با روش‌های ضدسانسور خودش به آن‌ها می‌رسد. خروجی شما یک سرور ⁨Lantern⁩ است. آزمایشی.</string>
+<string name="backend_help_lantern_psiphon">دو هاپ: اول لنترن وصل می‌شود، بعد سایفون از داخل آن وصل می‌شود. آی‌پی خروجی شما مال سایفون است و شبکه‌ای که در آن هستید فقط لنترن را می‌بیند. برای جایی که سایفون خودش نمی‌تواند بیرون برود. آزمایشی.</string>
+<string name="chain_core_lantern_desc">شبکهٔ لنترن، با سرورهای رایگانی که خودش پیدا می‌کند</string>
+<string name="lantern_err_no_core">این نسخه هستهٔ لنترن (⁨liblantern.so⁩) را ندارد. حالت دیگری را انتخاب کنید یا نسخه‌ای را نصب کنید که در یادداشت انتشارش لنترن آمده است.</string>
+<string name="lantern_err_not_ready">لنترن روی این اتصال نتوانست به شبکه‌اش برسد. ⁨Lantern → Psiphon⁩، حالت دیگری یا شبکهٔ دیگری را امتحان کنید.</string>
+</resources>
