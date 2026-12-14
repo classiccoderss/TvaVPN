@@ -242,9 +242,13 @@ android {
             .firstOrNull()
             .orEmpty()
         // SHA-256 of the release certificate this app must be signed with (lowercase hex).
-        // This is the key in tvaVPN-signing-key.zip (alias tvavpn). Check a keystore with:
-        //   keytool -list -v -keystore release.keystore -alias tvavpn
-        val officialSigner = "3f13f60c0b892b1e81be5812e499a07f16d4f4ea99886cf1e58e9f6e95965337"
+        // KEY ROTATION (2026-12-14): the project moved to the shared "classic coders"
+        // key, used by every app from this account. The old certificate is no longer
+        // accepted: an APK signed with it shows the tamper screen, because a new key
+        // means a new signing identity and the users were told to reinstall.
+        // Check a keystore with:
+        //   keytool -list -v -keystore release.keystore -alias classiccoders
+        val officialSigner = "93c6bd720f8dbd283a912d479b47b8037b103a3ac57429442dc3608538940063"
         val expectedSigner = officialSigner.ifEmpty { keystoreSigner.ifEmpty { fileSigner } }
         buildConfigField("String", "EXPECTED_SIGNER", "\"$expectedSigner\"")
 

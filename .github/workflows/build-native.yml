@@ -183,12 +183,14 @@ jobs:
           ( cd app/src/main/jniLibs && zip -r "$GITHUB_WORKSPACE/jniLibs.zip" . )
           gh release upload "${{ github.event.release.tag_name }}" jniLibs.zip --clobber
 
-  # The APK needs the keystore, so it only runs when the repository owns the
-  # secrets. Without them the native job above is still the source of truth.
+  # The APK needs the keystore, so it runs only where the repository owns the
+  # signing secrets. It runs on a published release, and also by hand from the
+  # Actions tab (workflow_dispatch) so a signed APK can be produced without
+  # tagging anything.
   apk:
     name: Release APK
     needs: native
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -233,12 +235,34 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
 
+      # The PATCHLEVEL stamp is already checked in the native job. This checks the
+      # OTHER half of the identity: the certificate inside the finished APK must be
+      # the "classic coders" key. If a runner ever signed with anything else, the
+      # release stops here instead of shipping an APK that cannot update the app.
+      - name: Verify the APK signer
+        run: |
+          WANT="93c6bd720f8dbd283a912d479b47b8037b103a3ac57429442dc3608538940063"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          GOT=$(apksigner verify --print-certs "$APK" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ' ')
+          echo "APK: $APK"
+          echo "signer: $GOT"
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::APK is signed with $GOT, expected $WANT"
+            exit 1
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TvaVPN-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Attach APK to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/release/*.apk --clobber
 
 # NOTE (2026-12-14): the engine source now lives in this repo with this
 # workflow, so a hand-copied .so can never land in an APK again.
