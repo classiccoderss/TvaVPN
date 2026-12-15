@@ -1,3 +1,34 @@
+## Smart Plus: stop killing the MASQUE lane before its own scan can finish (2026-12-15)
+- Two field logs from the same build (code 31003, core 2.5.0) showed Smart stuck
+  "connecting" for a long time on Iranian cellular. Both logs show the engine's
+  own `aether::prober` turbo MASQUE scan asking for `budget=45s` over 2100
+  candidates (`[*] scan mode=turbo ip=ipv4 candidates=2100 ... budget=45s`), while
+  `SmartPlusPlan.kt` gave the `masque.h2` / `masque.h3` tactics only `LIGHT_MS`
+  (20 s) - a value whose own doc comment assumed a fresh turbo scan answers
+  within ~15 s, never checked against the MASQUE side of the engine. `runLane` in
+  `AetherVpnService.kt` hands a tactic exactly `tactic.budgetMs` to open its SOCKS
+  port at all, so the app was killing the MASQUE engine process and moving to the
+  next tactic 25 s before the engine's own scan could ever converge - on exactly
+  the carrier this codebase's own comments (`SmartAuto.kt`, `SmartPlusPlan.kt`)
+  document as the one that passes Iranian cellular DPI. The race then burned
+  through its whole ladder without ever giving that tactic a real chance.
+- `core/SmartPlusPlan.kt`: new `MASQUE_SCAN_MS` (48 s = the engine's measured 45 s
+  scan deadline plus slack for port-open/readiness/live-data-proof), applied to
+  the `masque.h2` and `masque.h3` tactics in place of `LIGHT_MS`. `RACE_CEILING_MS`
+  raised 150 s -> 210 s so the heavier `gool`/`mim` MASQUE fallbacks are not
+  silently dropped by `runLane`'s "no room left" check now that the lane's own
+  worst case is 201 s; this only lengthens the true worst case (nothing anywhere
+  answers), since a route that actually works still ends the race the moment it
+  is proven.
+- Deliberately NOT touched: `cached_handshake_fast_enough` / `within_budget` /
+  the RTT-floor and quick-reconnect quality gates (Rust side, `wg_prober.rs` /
+  the engine's `lib.rs`), and every WireGuard-lane budget. Those decide whether
+  an answer is fast enough to accept; this change only decides how long the app
+  waits for an answer to arrive at all, so accepted ping/RTT quality is
+  unchanged.
+- `app/src/test/.../core/SmartPlusPlanTest.kt`: updated the budget-by-weight test
+  for the new MASQUE exception and its rationale.
+
 ## 1.8.4 - ported from Aether 1.7.0 / 1.8.0
 
 Merged from the upstream release tree (base 1.6.0) without changing this

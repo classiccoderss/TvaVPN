@@ -81,11 +81,16 @@ class SmartPlusPlanTest {
     }
 
     @Test
-    fun `budgets depend on the weight of a tactic, never on its family`() {
+    fun `budgets depend on the weight of a tactic, except where the engine's own scan needs more`() {
+        // AETHER-APP-PATCH masque-light-budget-vs-engine-scan: masque.h3/masque.h2
+        // are single-hop, same weight class as "wg", but get MASQUE_SCAN_MS instead
+        // of LIGHT_MS because the engine's own turbo MASQUE scan plans for up to
+        // 45 s (field log, 2026-12-15) - LIGHT_MS (20 s) was killing the attempt
+        // before that scan could ever finish. See [SmartPlusPlan.MASQUE_SCAN_MS].
         val all = SmartPlusPlan.allTactics(DpiClass.OPEN, false)
         assertEquals(SmartPlusPlan.LIGHT_MS, all.first { it.id == "wg" }.budgetMs)
-        assertEquals(SmartPlusPlan.LIGHT_MS, all.first { it.id == "masque.h3" }.budgetMs)
-        assertEquals(SmartPlusPlan.LIGHT_MS, all.first { it.id == "masque.h2" }.budgetMs)
+        assertEquals(SmartPlusPlan.MASQUE_SCAN_MS, all.first { it.id == "masque.h3" }.budgetMs)
+        assertEquals(SmartPlusPlan.MASQUE_SCAN_MS, all.first { it.id == "masque.h2" }.budgetMs)
         assertEquals(SmartPlusPlan.TWO_HOP_MS, all.first { it.id == "gool" }.budgetMs)
         assertEquals(SmartPlusPlan.TWO_HOP_MS, all.first { it.id == "mim" }.budgetMs)
     }

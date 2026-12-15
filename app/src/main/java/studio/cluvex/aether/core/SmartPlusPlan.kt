@@ -133,6 +133,46 @@ object SmartPlusPlan {
     /** Kept for callers of the 1.6 API: the ordinary single-tactic budget. */
     const val LANE_MS = LIGHT_MS
 
+    // >>> AETHER-APP-PATCH masque-light-budget-vs-engine-scan (field log 2026-12-15)
+    /**
+     * Budget for the MASQUE single-hop tactics (`masque.h2` / `masque.h3`).
+     *
+     * ROOT CAUSE this fixes: `LIGHT_MS` (20 s) was written assuming "a fresh
+     * turbo scan answers within ~15 s" (see [LIGHT_MS]'s own doc comment), but
+     * that was never measured against the MASQUE side of the engine. Two field
+     * logs from the same build (code 31003, core 2.5.0) show what
+     * `aether::prober`'s own `ScanMode::Turbo` strategy actually asks for when
+     * hunting a MASQUE gateway:
+     *
+     * ```text
+     * [*] scan mode=turbo ip=ipv4 candidates=2100 ports=[...] concurrency=20
+     *     per_probe=6s budget=45s sni=chatgpt.com opener=none
+     * ```
+     *
+     * i.e. the engine plans for up to 45 s on 2100 candidates. `runLane` in
+     * `AetherVpnService.kt` hands the WHOLE tactic (port-open wait + readiness)
+     * exactly `tactic.budgetMs`, so with `LIGHT_MS` the app was killing the
+     * engine process and moving to the next tactic at the 20 s mark - 25 s
+     * before the engine's own scan deadline - every single time. Since MASQUE
+     * is the one carrier documented elsewhere in this file (and in
+     * `SmartAuto.kt`) as what actually passes Iranian cellular DPI, this
+     * starved the one tactic most likely to succeed, forcing the race through
+     * its whole ladder (and commonly the `RACE_CEILING_MS` default) without
+     * ever letting it finish a scan. Symptom: "stays stuck connecting, takes
+     * a long time".
+     *
+     * Set to the engine's own measured deadline (45 s) plus a few seconds of
+     * slack for the SOCKS-port-open + readiness/live-data-proof steps that run
+     * after the gateway is actually found, so a MASQUE scan that would have
+     * succeeded is no longer cut off first. This does not touch
+     * `cached_handshake_fast_enough` / the RTT-budget or quick-reconnect
+     * quality gates on the Rust side - those decide whether an ANSWER is fast
+     * enough, not how long the app waits for one, so nothing about accepted
+     * ping/RTT quality changes.
+     */
+    const val MASQUE_SCAN_MS = 48_000L
+    // <<< AETHER-APP-PATCH masque-light-budget-vs-engine-scan
+
     /** Both lanes start together. Kept as a named constant for the tests. */
     const val SECOND_LANE_AFTER_MS = 0L
 
@@ -150,8 +190,24 @@ object SmartPlusPlan {
      */
     const val MEASURE_MS = 4_500
 
-    /** Longest a whole race may take before the mode hands over to its last resort. */
-    const val RACE_CEILING_MS = 150_000L
+    /**
+     * Longest a whole race may take before the mode hands over to its last resort.
+     *
+     * AETHER-APP-PATCH masque-light-budget-vs-engine-scan: raised from 150 s to
+     * 210 s alongside [MASQUE_SCAN_MS]. The MASQUE lane's worst case (two
+     * single-hop tactics at 48 s each, the fragmented carrier at 25 s, then
+     * `gool` and `mim` at 40 s each) is 201 s; a ceiling of 150 s would have
+     * silently dropped `gool`/`mim` every time (`runLane`'s "no room left for
+     * X" check) and made this constant's own invariant test
+     * (`a whole race fits inside its ceiling`) false. This only lengthens the
+     * TRUE worst case - every lane out of tactics, nothing anywhere answers -
+     * which was already a failure either way. Whenever a route actually
+     * works, phase 1 in the race loop (`AetherVpnService.race`) ends the
+     * moment it is proven, so a successful MASQUE connect is unaffected, and
+     * is in fact now faster than before this patch (it used to be killed
+     * before it could prove itself at all - see [MASQUE_SCAN_MS]).
+     */
+    const val RACE_CEILING_MS = 210_000L
 
     // ---------------------------------------------------------------- tactics
 
@@ -220,8 +276,10 @@ object SmartPlusPlan {
             DpiClass.HOSTILE -> Noize.GFW
         }
         val h2Lead = h2First(dpi, onMobileData, quicReachable, preferTcp)
-        val h3 = Tactic("masque.h3", Family.MASQUE, Protocol.MASQUE, floor, http2 = false, budgetMs = LIGHT_MS, overhead = 1.05)
-        val h2 = Tactic("masque.h2", Family.MASQUE, Protocol.MASQUE, floor, http2 = true, budgetMs = LIGHT_MS, overhead = 1.10)
+        // AETHER-APP-PATCH masque-light-budget-vs-engine-scan: MASQUE_SCAN_MS, not
+        // LIGHT_MS - see that constant's doc comment for why.
+        val h3 = Tactic("masque.h3", Family.MASQUE, Protocol.MASQUE, floor, http2 = false, budgetMs = MASQUE_SCAN_MS, overhead = 1.05)
+        val h2 = Tactic("masque.h2", Family.MASQUE, Protocol.MASQUE, floor, http2 = true, budgetMs = MASQUE_SCAN_MS, overhead = 1.10)
         // The TCP carrier with its ClientHello split - the closest thing the engine
         // has to what SNI-spoofing tools do to get MASQUE past SNI-based DPI.
         val h2Frag = Tactic(
