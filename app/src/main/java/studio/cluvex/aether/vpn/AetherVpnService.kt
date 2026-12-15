@@ -564,17 +564,13 @@ class AetherVpnService : VpnService() {
                 // A real connect (button, tile, widget, AI page): the retry budget
                 // of any earlier outage starts over.
                 RuntimeFlag.resetRecoveryAttempts(applicationContext)
-                // 1.9 FIELD FIX (slow gateway): the engine now has a real speed
-                // bar on the cached path (AETHER_QUICK_RECONNECT_MAX_*_MS, enforced
-                // in modes/wireguard.rs and modes/masque.rs), so a cached gateway
-                // is only reused when it is still fast. With a calibrated budget
-                // (Smart Auto sets fastEndpointBudgetOverrideMs) the cache can be
-                // kept and a fast connect stays fast; without one (manual mode
-                // with the quality gate off) we still drop it, because the engine
-                // would otherwise reuse anything that answers.
-                if (!profile.fastEndpointOnly) {
-                    runCatching { IdentityVault.forgetGateways(filesDir) }
-                }
+                // 1.9 FIELD FIX (slow gateway): the shipped engine binary is the
+                // official build and does not carry the quick-reconnect RTT budget
+                // patch, so AETHER_QUICK_RECONNECT_MAX_*_MS is ignored by it and a
+                // cached gateway would be reused no matter how slow it is. Drop
+                // the cache on every user-initiated connect so the race/scan picks
+                // the fastest edge instead of inheriting a slow one.
+                runCatching { IdentityVault.forgetGateways(filesDir) }
                 startTunnel(profile)
             }
         }
@@ -1593,6 +1589,10 @@ class AetherVpnService : VpnService() {
             // with this profile); the lane's cached gateway makes the confirming
             // connect take the quick path.
             val profile = tactic.applyTo(userProfile).copy(scanMode = userProfile.scanMode)
+            // 1.9 FIELD FIX (slow gateway): forget cached gateways again AFTER the
+            // race, so the confirming connect scans instead of reusing the race's
+            // (possibly slow) remembered endpoint.
+            runCatching { IdentityVault.forgetGateways(filesDir) }
             val ok = runCatching {
                 connectAttempt(profile, profile.connectTimeoutMs().coerceAtMost(CONFIRM_MAX_MS))
                 true
