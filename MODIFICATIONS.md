@@ -1,3 +1,44 @@
+## MASQUE RTT floor: stop discarding a working cached gateway with nothing to show for it (2026-12-15)
+- Follow-up to the entry below. After that fix, Smart AUTO reliably connects on
+  this network, but still visibly slower than picking a protocol manually
+  ("auto is slow, my own combination is fast"). Confirmed total connect time
+  with the fix in place: ~20-50s, matching the engine's own scan budgets - i.e.
+  AUTO was paying for a full scan every time, even though a manual pin skips
+  straight to a known-good peer.
+- Root cause, in `native/aether/aether/src/modes/masque.rs`'s `run_masque`:
+  when a cached gateway from the last session still answers
+  (`quick_verify_masque_peer`) but its handshake is over
+  `AETHER_QUICK_RECONNECT_MAX_HANDSHAKE_MS`, the code sets `quick_peer = None`
+  and falls straight through to a full `hunt_masque_peer` scan - the gateway
+  is thrown away with nothing remembering it. `native/aether/aether/src/wg_prober.rs`
+  already solved exactly this on the WireGuard side with an RTT floor
+  (`AETHER-APP-PATCH scan-rtt-floor`, 1.2.8-r5): keep the discarded endpoint,
+  and if the scan that replaces it does not beat it, use it anyway. MASQUE
+  never got the equivalent - `patches/0001-masque-quick-reconnect-budget-fallback.patch`
+  proposed this for the engine's pre-2.5.0 single-`lib.rs` architecture and was
+  reviewed but left unapplied and uncompiled (see that file); it was never
+  ported forward when the cache logic moved into `modes/masque.rs`.
+- `native/aether/aether/src/prober.rs`: new `set_masque_rtt_floor` /
+  `clear_masque_rtt_floor` / `masque_rtt_floor` / `apply_masque_rtt_floor`,
+  mirroring `wg_prober.rs`'s floor exactly. Wired into
+  `hunt_best_gateway_avoiding`'s return path, and into `modes/masque.rs` at the
+  point the cached gateway is discarded for being over budget. New test
+  `the_discarded_cache_comes_back_only_when_the_scan_does_not_beat_it` in
+  `prober.rs` covers: no floor, floor + scan finds nothing, floor + scan finds
+  something slower, floor + scan finds something faster.
+- Deliberately NOT touched: `cached_handshake_fast_enough` / `within_budget` -
+  whether an answer counts as fast enough is unchanged, so accepted ping/RTT
+  quality is unchanged. A gateway only reaches the floor after it was already
+  verified alive by `quick_verify_masque_peer`, so this can only make AUTO
+  faster, never less reliable.
+- NOT BUILT: this crate needs Rust 1.98, a BoringSSL compile (quiche, feature
+  "boringssl-boring-crate") and the Android NDK for a release, none of which
+  are available in the environment this was written in (`cargo check` here
+  cannot even resolve `anyhow` from crates.io - no registry access). Reviewed
+  by hand against the already-shipped, structurally identical WireGuard floor
+  in `wg_prober.rs`; please build and run `the_discarded_cache_comes_back_only_when_the_scan_does_not_beat_it`
+  plus the existing `wg_prober.rs`/`prober.rs` test suite before shipping.
+
 ## Smart Plus: stop killing the MASQUE lane before its own scan can finish (2026-12-15)
 - Two field logs from the same build (code 31003, core 2.5.0) showed Smart stuck
   "connecting" for a long time on Iranian cellular. Both logs show the engine's

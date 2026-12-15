@@ -443,6 +443,115 @@ pub struct ProbeResult {
     pub guise: usize,
 }
 
+// >>> AETHER-APP-PATCH masque-rtt-floor (field log 2026-12-15)
+/// The MASQUE twin of `wg_prober::set_rtt_floor` / `rtt_floor` / `apply_rtt_floor`.
+///
+/// ## ROOT CAUSE this fixes
+///
+/// `run_masque` in `modes/masque.rs` verifies a cached gateway from the last
+/// session (`quick_verify_masque_peer`) and, when it still answers but its
+/// handshake is over `AETHER_QUICK_RECONNECT_MAX_HANDSHAKE_MS`
+/// (`cached_handshake_fast_enough` is false), does exactly this:
+///
+/// ```ignore
+/// if !cached_handshake_fast_enough(peer, quick_probe_started.elapsed()) {
+///     quick_peer = None;
+/// }
+/// ```
+///
+/// The gateway is thrown away outright - nothing remembers it - and the code
+/// falls through to a full `hunt_masque_peer` scan (`candidates=2100`,
+/// `budget=45s` in the field log). A user who pins a protocol manually never
+/// goes through this cache-judgement path at all (`forced` peer, "probe
+/// skipped") and connects immediately; Smart AUTO always does, so on a cached
+/// gateway that is merely over budget (not actually down) AUTO pays a full
+/// 20-50 s scan for nothing - the exact "auto is slow, my own combination is
+/// fast" gap reported against this build.
+///
+/// `wg_prober.rs` already solved the WireGuard side of this with an RTT floor
+/// (`AETHER-APP-PATCH scan-rtt-floor`, 1.2.8-r5): remember the discarded
+/// endpoint and its measured time, and if the scan that replaces it fails to
+/// beat that, use the discarded endpoint instead of nothing. MASQUE never
+/// received the equivalent when its cache logic moved into `modes/masque.rs` -
+/// `patches/0001-masque-quick-reconnect-budget-fallback.patch` proposed a
+/// version of this for the engine's PREVIOUS architecture (pre-2.5.0, single
+/// `lib.rs`) and was reviewed but left unapplied and uncompiled; it was never
+/// ported to the current file layout. This is that same fix, written against
+/// the code that actually ships today.
+///
+/// A gateway reaching this floor was verified alive milliseconds earlier by
+/// `quick_verify_masque_peer`, so falling back to it is safe by construction:
+/// it can only ever be used in place of a scan that found nothing better, so
+/// an AUTO connect can only get FASTER from this, never less reliable. This
+/// does not touch `cached_handshake_fast_enough` / `within_budget` - whether
+/// an answer counts as fast enough is unchanged, so ping/RTT quality is
+/// unchanged; this only decides what happens to a gateway that already failed
+/// that test instead of discarding it with nothing to show for the time spent
+/// verifying it.
+static MASQUE_RTT_FLOOR_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static MASQUE_RTT_FLOOR_PEER: std::sync::Mutex<Option<SocketAddr>> = std::sync::Mutex::new(None);
+
+/// Registers the gateway a scan has to beat. Called by `run_masque` when it
+/// throws a cached gateway away for being over the quick-reconnect budget.
+pub fn set_masque_rtt_floor(peer: SocketAddr, elapsed: Duration) {
+    MASQUE_RTT_FLOOR_MS.store(elapsed.as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
+    if let Ok(mut guard) = MASQUE_RTT_FLOOR_PEER.lock() {
+        *guard = Some(peer);
+    }
+}
+
+/// Forgets the floor. Called once a MASQUE session is actually serving, so a
+/// later reconnect in the same process is never judged against a stale
+/// measurement.
+pub fn clear_masque_rtt_floor() {
+    MASQUE_RTT_FLOOR_MS.store(0, std::sync::atomic::Ordering::Relaxed);
+    if let Ok(mut guard) = MASQUE_RTT_FLOOR_PEER.lock() {
+        *guard = None;
+    }
+}
+
+fn masque_rtt_floor() -> Option<(SocketAddr, Duration)> {
+    let ms = MASQUE_RTT_FLOOR_MS.load(std::sync::atomic::Ordering::Relaxed);
+    if ms == 0 {
+        return None;
+    }
+    let peer = (*MASQUE_RTT_FLOOR_PEER.lock().ok()?)?;
+    Some((peer, Duration::from_millis(ms)))
+}
+
+/// Substitutes the discarded cached gateway back in when the scan either
+/// found nothing, or found something that is not actually better than it.
+fn apply_masque_rtt_floor(best: Option<ProbeResult>) -> Option<ProbeResult> {
+    let Some((peer, floor)) = masque_rtt_floor() else {
+        return best;
+    };
+    if let Some(pr) = &best {
+        if pr.rtt <= floor {
+            return best;
+        }
+        log::warn!(
+            "[-] the scan's best gateway {}:{} (rtt {:?}) is SLOWER than the cached gateway \
+             {peer} (rtt {:?}) that was discarded for being over the quick-reconnect budget; \
+             keeping the cache, because replacing a gateway with a worse one is not an upgrade",
+            pr.ip, pr.port, pr.rtt, floor,
+        );
+    } else {
+        log::warn!(
+            "[-] scan found no gateway; falling back to the cached gateway {peer} (rtt {:?}) \
+             that was discarded for being over the quick-reconnect budget - a slow gateway \
+             beats no gateway",
+            floor,
+        );
+    }
+    Some(ProbeResult {
+        ip: peer.ip(),
+        port: peer.port(),
+        rtt: floor,
+        guise: 0,
+    })
+}
+// <<< AETHER-APP-PATCH masque-rtt-floor
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IpScan {
     V4,
@@ -724,7 +833,10 @@ pub async fn hunt_best_gateway_avoiding(
     ))
     .buffer_unordered(st.concurrency);
 
-    match select_best(stream, &st, &probe.guises).await {
+    // AETHER-APP-PATCH masque-rtt-floor: substitutes a cached gateway that was
+    // discarded for being over the quick-reconnect budget back in, if this scan
+    // did not beat it. See [apply_masque_rtt_floor].
+    match apply_masque_rtt_floor(select_best(stream, &st, &probe.guises).await) {
         Some(pr) => {
             log::info!(
                 "[+] best gateway {}:{} rtt={:?}{}",
@@ -1727,6 +1839,56 @@ mod tests {
         for seed in MASQUE_SEEDS_V6 {
             assert!(seed.parse::<Ipv6Addr>().is_ok(), "{seed}");
         }
+    }
+
+    // AETHER-APP-PATCH masque-rtt-floor: a single test exercising the whole
+    // set/apply/clear sequence, to avoid two tests racing on the same global
+    // floor statics.
+    #[test]
+    fn the_discarded_cache_comes_back_only_when_the_scan_does_not_beat_it() {
+        clear_masque_rtt_floor();
+
+        // No floor registered: the scan's own result (or lack of one) passes
+        // through unchanged.
+        assert!(apply_masque_rtt_floor(None).is_none());
+        let scanned = ProbeResult {
+            ip: "162.159.198.10".parse().unwrap(),
+            port: 443,
+            rtt: Duration::from_millis(50),
+            guise: 0,
+        };
+        assert_eq!(apply_masque_rtt_floor(Some(scanned)).unwrap().ip, scanned.ip);
+
+        // A cached gateway discarded for being over budget at 900ms.
+        let cached: SocketAddr = "162.159.198.99:443".parse().unwrap();
+        set_masque_rtt_floor(cached, Duration::from_millis(900));
+
+        // Scan found nothing: fall back to the cache rather than fail outright.
+        let fallback = apply_masque_rtt_floor(None).expect("cache used as fallback");
+        assert_eq!(fallback.ip, cached.ip());
+        assert_eq!(fallback.port, cached.port());
+        assert_eq!(fallback.rtt, Duration::from_millis(900));
+
+        // Scan found something SLOWER than the cache: the cache still wins.
+        let slower = ProbeResult {
+            ip: "162.159.198.11".parse().unwrap(),
+            port: 443,
+            rtt: Duration::from_millis(1_200),
+            guise: 0,
+        };
+        assert_eq!(apply_masque_rtt_floor(Some(slower)).unwrap().ip, cached.ip());
+
+        // Scan found something FASTER than the cache: the scan's own result wins.
+        let faster = ProbeResult {
+            ip: "162.159.198.12".parse().unwrap(),
+            port: 443,
+            rtt: Duration::from_millis(100),
+            guise: 0,
+        };
+        assert_eq!(apply_masque_rtt_floor(Some(faster)).unwrap().ip, faster.ip);
+
+        clear_masque_rtt_floor();
+        assert!(apply_masque_rtt_floor(None).is_none());
     }
 
     #[tokio::test]

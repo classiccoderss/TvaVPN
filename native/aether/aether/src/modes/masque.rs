@@ -248,6 +248,15 @@ pub(crate) async fn run_masque(
                         log::info!("[+] cached gateway {peer} still works; skipping scan");
                         // >>> AETHER-APP-PATCH quick-reconnect-rtt-budget
                         if !cached_handshake_fast_enough(peer, quick_probe_started.elapsed()) {
+                            // >>> AETHER-APP-PATCH masque-rtt-floor
+                            // Verified alive just now, only rejected for being
+                            // over budget: remember it so a scan that finds
+                            // nothing better falls back to it instead of
+                            // forcing a full 20-50s scan on a network where a
+                            // working (if not optimal) gateway was right here.
+                            // See [prober::apply_masque_rtt_floor].
+                            prober::set_masque_rtt_floor(peer, quick_probe_started.elapsed());
+                            // <<< AETHER-APP-PATCH masque-rtt-floor
                             quick_peer = None;
                         } else {
                             quick_peer = Some(peer);
