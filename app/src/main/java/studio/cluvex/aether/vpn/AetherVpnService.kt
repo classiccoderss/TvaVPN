@@ -1620,6 +1620,7 @@ class AetherVpnService : VpnService() {
             if (ok) {
                 SmartPlusMemory.remember(this, networkKey, tactic.id)
                 operatorKey?.let { SmartPlusMemory.remember(this, it, tactic.id) }
+                runCatching { java.io.File(filesDir, "last_gateway.txt").writeText(EngineMeta.state.value.endpoint ?: "") }
                 return profile
             }
         }
@@ -4504,10 +4505,10 @@ class AetherVpnService : VpnService() {
         private const val QUICK_PASS_MAX_MS = 45_000L
 
         /** Cap for confirming a route the race or the ladder already proved. */
-        private const val CONFIRM_MAX_MS = 60_000L
+        private const val CONFIRM_MAX_MS = 30_000L
 
         /** Data time a race lane gets after its engine starts serving. */
-        private const val LANE_TCP_GRACE_MS = 12_000L
+        private const val LANE_TCP_GRACE_MS = 5_000L
 
         /** Poll period of the race's proof / quality-window loops. */
         private const val RACE_POLL_MS = 100L

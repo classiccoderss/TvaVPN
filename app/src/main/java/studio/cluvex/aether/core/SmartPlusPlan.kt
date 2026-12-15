@@ -188,7 +188,7 @@ object SmartPlusPlan {
      * 1.7.0 (same version): 7 s -> 4.5 s - two proven routes used to add 14 s of
      * measuring to a connect that had already succeeded.
      */
-    const val MEASURE_MS = 2_000
+    const val MEASURE_MS = 1_000
 
     /**
      * Longest a whole race may take before the mode hands over to its last resort.
