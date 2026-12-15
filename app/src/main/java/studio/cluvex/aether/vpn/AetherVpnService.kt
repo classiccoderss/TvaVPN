@@ -1577,6 +1577,10 @@ class AetherVpnService : VpnService() {
         // 51 ms TCP answer from the EDGE says nothing about the WARP EXIT behind
         // it: that range carried the session through a far exit ("via GYD, 303 ms
         // to cloudflare"). The full scan is therefore left alone.
+        // Clear any stale remembered gateway before the race, so the race (and
+        // the confirming connect after it) cannot reuse a slow endpoint from a
+        // previous run.
+        runCatching { IdentityVault.forgetGateways(filesDir) }
         val ranked = runRace(userProfile, lanes, networkKey, brain)
         for ((index, tactic) in ranked.withIndex()) {
             currentCoroutineContext().ensureActive()

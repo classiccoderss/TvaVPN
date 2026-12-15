@@ -181,14 +181,14 @@ object SmartPlusPlan {
      * other lane can prove one too and the two can be compared. Short on purpose:
      * a route that needs much longer than the winner is not going to beat it.
      */
-    const val QUALITY_WINDOW_MS = 2_500L
+    const val QUALITY_WINDOW_MS = 0L
 
     /**
      * Measurement budget per proven route (latency + download + upload).
      * 1.7.0 (same version): 7 s -> 4.5 s - two proven routes used to add 14 s of
      * measuring to a connect that had already succeeded.
      */
-    const val MEASURE_MS = 4_500
+    const val MEASURE_MS = 2_000
 
     /**
      * Longest a whole race may take before the mode hands over to its last resort.
