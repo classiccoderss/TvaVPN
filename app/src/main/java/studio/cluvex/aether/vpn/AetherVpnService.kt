@@ -1676,7 +1676,7 @@ class AetherVpnService : VpnService() {
             )
         }
         AetherController.setState(ConnectionState.Connecting)
-        updateNotification(getString(R.string.state_smart_plus_racing))
+        updateNotification(getString(R.string.state_connecting))
 
         val proven = java.util.Collections.synchronizedList(mutableListOf<ProvenRoute>())
         val searching = java.util.concurrent.atomic.AtomicInteger(running.size)
