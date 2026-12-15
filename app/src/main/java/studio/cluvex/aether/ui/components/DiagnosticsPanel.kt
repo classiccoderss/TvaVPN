@@ -1,5 +1,7 @@
 package studio.cluvex.aether.ui.components
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,10 +53,16 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.runtime.collectAsState
 import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import studio.cluvex.aether.R
 import studio.cluvex.aether.core.CheckState
 import studio.cluvex.aether.core.ComponentCheck
@@ -62,6 +70,11 @@ import studio.cluvex.aether.core.Diagnostics
 import studio.cluvex.aether.core.DiagnosticsLog
 import studio.cluvex.aether.core.LogLevel
 import studio.cluvex.aether.core.LogLine
+
+// AETHER-APP-PATCH diag-log-copy-failure: default filename for the "save log
+// to file" picker - see [writeDiagnosticsLogFile].
+private fun defaultLogFileName(): String =
+    "aether-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt"
 
 /**
  * A collapsible “pro” panel that shows the live status of every part of the
@@ -85,6 +98,24 @@ fun DiagnosticsPanel(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+
+    // AETHER-APP-PATCH diag-log-copy-failure: see [writeDiagnosticsLogFile].
+    val saveLogLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { writeDiagnosticsLogFile(context, uri, DiagnosticsLog.exportText()) }
+                }
+                Toast.makeText(
+                    context,
+                    context.getString(if (saved.isSuccess) R.string.diag_saved_file else R.string.diag_save_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
 
     val overall = overallState(checks)
 
@@ -147,15 +178,29 @@ fun DiagnosticsPanel(
                                 // preview or history; the redacted export below
                                 // stays an ordinary copy, since sharing it is the
                                 // whole point of that button.
-                                copySensitive(context, DiagnosticsLog.exportText(), "aether-log")
+                                //
+                                // AETHER-APP-PATCH diag-log-copy-failure: some OEM
+                                // clipboards (observed: Xiaomi HyperOS/MIUI) accept
+                                // a long clip and then silently cut it short, with
+                                // no error to catch - so even a "successful" copy
+                                // gets the cautious toast pointing at the reliable
+                                // "Save log to file" button instead of the plain
+                                // "copied" one; a genuine failure to even hand the
+                                // clip to the system gets its own toast.
+                                val handed = copySensitive(context, DiagnosticsLog.exportText(), "aether-log")
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.diag_copied),
-                                    Toast.LENGTH_SHORT,
+                                    context.getString(
+                                        if (handed) R.string.diag_copy_may_be_incomplete else R.string.diag_copy_failed,
+                                    ),
+                                    Toast.LENGTH_LONG,
                                 ).show()
                             },
                         ) {
                             Text(androidx.compose.ui.res.stringResource(R.string.diag_copy))
+                        }
+                        TextButton(onClick = { saveLogLauncher.launch(defaultLogFileName()) }) {
+                            Text(androidx.compose.ui.res.stringResource(R.string.diag_save_file))
                         }
                         TextButton(onClick = { DiagnosticsLog.clear() }) {
                             Text(androidx.compose.ui.res.stringResource(R.string.diag_clear))
@@ -301,6 +346,25 @@ fun DiagnosticsLogPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
+    // AETHER-APP-PATCH diag-log-copy-failure: see [writeDiagnosticsLogFile].
+    val saveLogLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { writeDiagnosticsLogFile(context, uri, DiagnosticsLog.exportText()) }
+                }
+                Toast.makeText(
+                    context,
+                    context.getString(if (saved.isSuccess) R.string.diag_saved_file else R.string.diag_save_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
 
     // Follow the tail as new lines arrive, the way a terminal does, so the
     // newest line (usually the one the user came here to copy) is on screen
@@ -334,16 +398,28 @@ fun DiagnosticsLogPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         // the verbatim log carries exit IP, endpoints and the
                         // WARP enrolment handle, so it is flagged sensitive and
                         // kept out of the clipboard preview and history.
-                        copySensitive(context, DiagnosticsLog.exportText(), "aether-log")
+                        //
+                        // AETHER-APP-PATCH diag-log-copy-failure: see the matching
+                        // comment in [DiagnosticsPanel] - a "successful" hand-off
+                        // to the clipboard is not proof the OEM kept all of it.
+                        val handed = copySensitive(context, DiagnosticsLog.exportText(), "aether-log")
                         Toast.makeText(
                             context,
-                            context.getString(R.string.diag_copied),
-                            Toast.LENGTH_SHORT,
+                            context.getString(
+                                if (handed) R.string.diag_copy_may_be_incomplete else R.string.diag_copy_failed,
+                            ),
+                            Toast.LENGTH_LONG,
                         ).show()
                     }) {
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = androidx.compose.ui.res.stringResource(R.string.diag_copy),
+                        )
+                    }
+                    IconButton(onClick = { saveLogLauncher.launch(defaultLogFileName()) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Save,
+                            contentDescription = androidx.compose.ui.res.stringResource(R.string.diag_save_file),
                         )
                     }
                     IconButton(onClick = {

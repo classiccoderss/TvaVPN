@@ -1,3 +1,97 @@
+## Smart Plus: the confirming connect was scanning far more thoroughly than the race it had just trusted (2026-12-15)
+- Full field log finally captured end-to-end (via the new "Save log to file",
+  entry below) for a Smart Plus connect that "always works, just slow": total
+  time Connect -> "All checks passed" was ~33.5s, but the race itself (the two
+  turbo lanes `SmartPlusPlan`/the two entries below are about) picked a winner
+  in ~8.4s. The remaining ~22.4s was spent entirely in ONE scan, logged right
+  after `Smart: confirming wg as the session...` / `Forgot 2 remembered
+  gateway file(s); this connect will scan for the fastest edge.`
+  (`IdentityVault.forgetGateways`, a deliberate, already-field-tested 1.9 fix -
+  see that function's own doc comment and `Profile.kt`'s "1.9 FIELD FIX,
+  second attempt" comment for the two earlier, each-separately-regressive
+  attempts at this exact problem. NEITHER of those is touched by this entry.)
+- Root cause of the ~22s, specifically: `connectSmartPlus`'s confirming step
+  reused `userProfile.scanMode` for the real session - and that field defaults
+  to `ScanMode.BALANCED` (`ConnectionProfile.kt`) for any user who has not
+  opened Settings and chosen otherwise, this one included. `WgScanMode::Balanced`
+  in `wg_prober.rs` is deliberately more thorough than `Turbo`: concurrency 8
+  vs. 12, and - the actual driver of the long tail here - `quiet_after_first`
+  12s and `target_successes` 5 vs. Turbo's 0s/1, so it keeps scanning for a
+  possibly-better endpoint for a further 12s after EVERY new success, against
+  a candidate pool of 2532. The field log shows exactly this: candidates kept
+  trickling in every 1-3s all the way to the 36s mark, continually resetting
+  that 12s quiet timer.
+- Fix, in `vpn/AetherVpnService.kt`'s `connectSmartPlus`: the confirming
+  connect now uses `ScanMode.TURBO` instead of the caller's scan mode, but
+  ONLY when that scan mode is still the unconfigured default (`BALANCED`) -
+  i.e. only when nobody actually chose it for this connect. `THOROUGH` /
+  `STEALTH` (verified) / `IRONCLAD` - every mode a user can only reach by
+  deliberately asking Settings for more scrutiny than the default - are passed
+  through completely unchanged, exactly as before this patch.
+- Why this does not reopen either of the two already-fixed "slow gateway"
+  bugs `forgetGateways` exists to prevent: it changes nothing about WHETHER a
+  genuine, from-scratch scan happens (it still does, every time - cache is
+  still forgotten first) or WHAT gates its result (Turbo's own scan result
+  still has to clear `scan-rtt-quality-gate`'s RTT floor,
+  unconditionally, the same as every other scan mode); it only changes WHICH
+  of the engine's own, already-shipped, already field-tested scan strategies
+  is used to do that scan - the one the race itself just used, successfully,
+  on this exact network, seconds earlier.
+- Also checked and left alone on purpose: `ConnectionProfile.connectTimeoutMs()`
+  gives `TURBO` 60_000ms against `BALANCED`'s 150_000ms, but the confirming
+  call already clamps to `CONFIRM_MAX_MS` (60_000L) regardless, so the
+  effective outer timeout for the confirming connect is unchanged (60s either
+  way) - this patch only changes which strategy runs inside that same 60s,
+  not how long it is allowed to run.
+- NOT BUILT/NOT RUN here, same limitation as the rest of this app-side work -
+  please build and run a Smart Plus connect on the default (Balanced) scan
+  mode and confirm the confirming step's log line now reads
+  `-> ... · turbo · ...`/`scan mode=turbo` rather than `balanced`, and that a
+  profile explicitly set to Thorough/Stealth/Ironclad is unaffected.
+
+## Diagnostics: a long log silently loses its tail on copy, on some OEMs (2026-12-15)
+- Reported while chasing the two entries below: the on-screen log (Diagnostics
+  → View full log) showed the whole connect attempt (~160 lines, past a
+  successful connect), but "Copy logs" then pasted as a short, truncated log
+  cutting off partway through - on a Xiaomi device (HyperOS/MIUI 15, per the
+  user's own app-log export: "Xiaomi 23129RAA4G - Android 15 (SDK 35)").
+- Root cause: `copySensitive` (`ui/components/PrivacyGuard.kt`) hands the clip
+  to the system clipboard service over Binder via `ClipboardManager.setPrimaryClip`.
+  Several OEM clipboard implementations - MIUI/HyperOS among the ones reported
+  in the wild - silently drop or truncate a clip past some internal size
+  threshold instead of throwing, which this app's own log console never sees
+  (`DiagnosticsLogPage` reads straight from `DiagnosticsLog`'s in-memory
+  buffer, not through the clipboard, so it was never affected) but anything
+  pasted elsewhere was.
+- There is no reliable way to detect that an OEM accepted and then quietly
+  truncated a clip, so the fix does not try to - it gives the log a path that
+  never goes through the clipboard at all:
+  - `ui/components/PrivacyGuard.kt`: `copySensitive` now returns whether the
+    system even acknowledged the clipboard write (catches a genuine
+    `TransactionTooLargeException`/`RuntimeException` on stricter OEMs); new
+    `writeDiagnosticsLogFile(context, uri, text)` writes log text straight to
+    a `Uri` the user already picked - no clipboard, no OS-level size limit.
+  - `ui/components/DiagnosticsPanel.kt`: new "Save log to file" button/icon in
+    both the inline panel and the full-screen `DiagnosticsLogPage`, using
+    `ActivityResultContracts.CreateDocument("text/plain")` (same pattern
+    `BackupPage.kt` already uses for settings export) with a timestamped
+    default filename. "Copy logs" still works as before, but its toast is now
+    honest about the risk on a long log instead of claiming a plain "copied":
+    success says logs were copied but may have been cut short on some phones
+    and points at "Save log to file"; an outright failure says so and points
+    the same way. New strings: `diag_save_file`, `diag_saved_file`,
+    `diag_save_failed`, `diag_copy_may_be_incomplete`, `diag_copy_failed`, in
+    `values/strings.xml` and `values-fa/strings.xml`.
+  - The log console shown on screen (`DiagnosticsLogPage`) is unchanged - it
+    was already complete; only the two export paths change.
+- NOT BUILT/NOT RUN: Kotlin/Compose, same limitation as the rest of this
+  app-side work in this environment - no Android Gradle/SDK here to compile or
+  instrument-test against an actual MIUI clipboard. Written against the exact
+  pattern `BackupPage.kt`'s `exportLauncher`/`writeExport` already use
+  successfully in this app, and manually checked for balanced braces/imports.
+  Please build and click through both "Copy logs" and "Save log to file" (both
+  entry points - the inline panel and the full-screen page) before shipping.
+
 ## MASQUE RTT floor: stop discarding a working cached gateway with nothing to show for it (2026-12-15)
 - Follow-up to the entry below. After that fix, Smart AUTO reliably connects on
   this network, but still visibly slower than picking a protocol manually

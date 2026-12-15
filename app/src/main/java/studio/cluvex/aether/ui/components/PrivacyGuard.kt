@@ -76,14 +76,31 @@ private val claims = AtomicInteger(0)
  * [ClipDescription.EXTRA_IS_SENSITIVE] is API 33; on 26..32 the same string key
  * is written by hand, because several OEM clipboard implementations honoured it
  * before it was public API and an unknown extra is ignored everywhere else.
+ *
+ * AETHER-APP-PATCH diag-log-copy-failure (field report, Xiaomi/HyperOS, 2026-12-15):
+ * `setPrimaryClip` goes over Binder to the system clipboard service, which on
+ * several OEM builds (observed on a Xiaomi HyperOS/MIUI device) silently drops
+ * or truncates a large clip instead of throwing - the on-screen log ([DiagnosticsLogPage]
+ * reads straight from [studio.cluvex.aether.core.DiagnosticsLog]'s own buffer, not
+ * through this clipboard, so it still showed everything) was complete, but only
+ * part of it ever reached the clipboard once pasted elsewhere. A genuine
+ * `TransactionTooLargeException`/`RuntimeException` from an oversized clip is
+ * also possible on stricter OEMs. Either way, the right answer for a log this
+ * size is not to make the clipboard swallow it more reliably - it is to not
+ * depend on the clipboard at all, hence [studio.cluvex.aether.ui.components.writeDiagnosticsLogFile].
+ * This function now reports whether the system even acknowledged the request
+ * (it cannot detect an OEM that silently truncates the content it accepted),
+ * so a caller can steer the user at "Save to file" when it did not.
  */
-fun copySensitive(context: Context, text: String, label: String = "aether") {
+fun copySensitive(context: Context, text: String, label: String = "aether"): Boolean {
     val clip = ClipData.newPlainText(label, text)
     clip.description.extras = PersistableBundle().apply {
         putBoolean(SENSITIVE_KEY, true)
     }
-    context.getSystemService(android.content.ClipboardManager::class.java)
-        ?.setPrimaryClip(clip)
+    return runCatching {
+        context.getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(clip)
+    }.isSuccess
 }
 
 private val SENSITIVE_KEY: String =
@@ -92,3 +109,22 @@ private val SENSITIVE_KEY: String =
     } else {
         "android.content.extra.IS_SENSITIVE"
     }
+
+// >>> AETHER-APP-PATCH diag-log-copy-failure
+/**
+ * Writes [text] verbatim to the file the user already picked with the system
+ * "save a document" dialog (`ActivityResultContracts.CreateDocument`).
+ *
+ * This is the reliable alternative to [copySensitive] for a log long enough
+ * that an OEM clipboard may not carry all of it: the file goes straight from
+ * this process to the `Uri` the user chose (their own storage, a share target,
+ * a cloud-backed folder - whatever the picker offered), with no OS-level size
+ * limit the way a single clipboard clip has. Caller's job to run this off the
+ * main thread (`Dispatchers.IO`) - it is a blocking stream write.
+ */
+fun writeDiagnosticsLogFile(context: Context, uri: android.net.Uri, text: String) {
+    val stream = context.contentResolver.openOutputStream(uri, "wt")
+        ?: throw java.io.IOException("no output stream for $uri")
+    stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+}
+// <<< AETHER-APP-PATCH diag-log-copy-failure

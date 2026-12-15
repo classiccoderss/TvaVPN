@@ -84,6 +84,15 @@
     <string name="diag_copy_redacted">Copy logs, addresses removed (safe to share)</string>
     <string name="diag_copied_redacted">Redacted logs copied — IPs and identifiers removed</string>
     <string name="diag_log_sealed">The log kept on this device is encrypted with a device key.</string>
+    <!-- AETHER-APP-PATCH diag-log-copy-failure: some OEM clipboards silently
+         drop or truncate a long log instead of erroring, so this writes it
+         straight to a .txt file the user picks instead - no clipboard size
+         limit in the way. -->
+    <string name="diag_save_file">Save log to file</string>
+    <string name="diag_saved_file">Log saved</string>
+    <string name="diag_save_failed">Couldn\'t save the log</string>
+    <string name="diag_copy_may_be_incomplete">Logs copied, but some phones cut off a log this long in the clipboard without saying so - use \"Save log to file\" to be sure you have all of it</string>
+    <string name="diag_copy_failed">Couldn\'t copy the logs - use \"Save log to file\" instead</string>
 
     <!-- App logs (AppLog): step-by-step events from UI flows across the whole
          app (not the tunnel/connection log above) - a top-level Settings row,
