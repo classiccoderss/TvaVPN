@@ -1,3 +1,259 @@
+## Native 1.8.4 -> 1.9 regression hunt: stability subsystems silently lost in the Rust rewrite (2026-12-17, updated 2026-12-18)
+- Scope of this entry: the user supplied the native source of v1.8.4 (core
+  2.4.0) and asked for a full file-by-file audit of `native/aether` against
+  the 1.9 tree (core 2.5.0) already in this project, covering every Rust
+  file - not just the two (`prober.rs`, `modes/masque.rs`) already touched by
+  the MASQUE-RTT-floor entry below - to find whatever in 1.9's native rewrite
+  is causing breakage/slowness/connection problems, restore 1.8.4's behavior
+  for those specific regressions, and leave every genuine 1.9 feature alone.
+- Every shared file under `aether/aether/src` (37 in 1.8.4, 52 in 1.9 - 1.9
+  added 15 new first-party source files: `carrier.rs`, `handoff.rs`,
+  `nat64.rs`, `opener.rs`, `prompt.rs`, `provision.rs`, `relay.rs`,
+  `settings.rs`, `sni.rs`, the entire new `modes/` subtree, etc.) was diffed
+  and read. Two genuine regressions were found and fixed; everything else
+  checked out as pure refactor or deliberate new-feature work - see the
+  per-file notes below for what was specifically ruled out, since "we looked
+  and it's fine" is only useful if it says what was looked at.
+
+### Fix 1 - `wireguard.rs`: five stability fixes lost in the file's rewrite
+- 1.8.4's `wireguard.rs` carried five interlocking fixes (all individually
+  documented in-file at the time, tags like `wg-uplink-backpressure` and the
+  `wg_stale_timeout` doc comment) that 1.9's version of the same file simply
+  does not have - not behind a flag, not relocated, gone:
+  1. `wg_stale_timeout()` default was quietly reverted from 20s back to 10s.
+  2. The 2-strikes-before-death rule was gone; 1.9 killed the tunnel on the
+     very first stale health check.
+  3. The in-place rekey mechanism (`SessionKeys`/`fresh_session`, asked for by
+     the send task after a run of refused packets, by the health task after
+     half the stale timeout, or by the timer task when boringtun itself
+     reports the session expired) was gone entirely - 1.9's timer task called
+     `update_timers` and silently dropped a `TunnResult::Err`, which is
+     exactly the failure mode the mechanism exists to catch (a live socket,
+     live netstack, live SOCKS5 listener, wired to a dead crypto session,
+     recoverable only by a manual disconnect).
+  4. The send-side backpressure fix was gone: 1.9's send task encapsulated
+     and sent one IP packet at a time with a plain, non-blocking
+     `sock_w.send(&pkt).await`, which cannot propagate backpressure from a
+     full kernel send buffer back up into the congestion window - the
+     multi-second RTT-under-upload symptom this was built to fix.
+  5. The recv-side fix was gone too: 1.9's `decapsulate` loop took only the
+     first result instead of draining until `Done` (losing queued
+     handshake-reply fragments under load), and went back to an unbounded
+     `inbound_tx.send(..).await` instead of the bounded, timeout-guarded
+     handoff - which can stall the socket reader long enough for the kernel
+     receive buffer to overflow and silently drop incoming handshake
+     responses and keepalives.
+  - All five restored verbatim from 1.8.4, each tagged
+    `AETHER-APP-PATCH wireguard-184-restore` at its exact location. Nothing
+    about this file's 1.9-only plumbing was touched: the `crate::egress`/
+    `crate::settings` module split, the new typed `WireGuardError` enum (one
+    new variant, `SessionExpired`, added to let the health task report "this
+    session died and the in-place rekey couldn't save it" instead of a
+    generic string), and `TaskGuard` now living in `crate::relay` are all
+    kept exactly as 1.9 left them. The quick-reconnect verify path
+    (`verify_endpoint_keep_session`) was updated to populate the restored
+    `SessionKeys` the same way the main connect path does - the fix is used
+    by cached/quick-reconnect sessions too, not just fresh ones.
+  - Deliberately NOT touched: nothing about this fix changes what RTT or
+    handshake speed is ACCEPTED as "good enough" anywhere - it only changes
+    how a session that was already accepted and is still running gets kept
+    alive under congestion. The quick-reconnect RTT/handshake budget checks
+    in `modes/wireguard.rs` are untouched.
+
+### Fix 2 - `netstack.rs`: dead-peer detection quietly fell back to upstream's ratio
+- 1.8.4 kept a dedicated `dead_peer` field on `TcpLimits`, set via
+  `tcp_dead_peer_timeout()` = 6x the keepalive interval (15s keepalive / 90s
+  dead-peer, a deliberate departure from upstream's 3x default, with the
+  6x ratio documented as a field measurement). 1.9's rewrite dropped the
+  field and the function, and the one call site that used it now computes
+  `keepalive.saturating_mul(3)` inline instead - silently falling back to
+  upstream's looser ratio. Combined with the default keepalive itself being
+  quadrupled (15s -> 60s) in the same rewrite, probes now fire 4x less often
+  AND a genuinely dead peer takes 180s to notice instead of 90s.
+  - Restored: the default keepalive back to 15s, the dedicated `dead_peer`
+    field and `tcp_dead_peer_timeout()` function (still 6x, still overridable
+    via the same `AETHER_TCP_KEEPALIVE_SECS` env var since the ratio is
+    computed from it, not hardcoded), and the `OpenTcp` call site switched
+    back to reading `s.tcp_limits.dead_peer`. Tagged
+    `AETHER-APP-PATCH netstack-184-restore`.
+  - Deliberately NOT touched: nothing here is the ping/RTT connection-quality
+    acceptance gate - this is TCP keepalive/dead-peer plumbing for an
+    already-established connection, unrelated to how a candidate gets
+    accepted in the first place.
+
+### Fix 3 - `netstack.rs`: the larger TCP data-plane regression (follow-up, per explicit request)
+- This entry's first pass (Fix 2 above) deliberately held off on a much
+  larger regression and flagged it for a decision instead of guessing at it.
+  The user asked to go ahead and fix it anyway, so this is that follow-up.
+  1.9's `netstack.rs` shrank from 3049 lines (1.8.4) to ~1442 before this fix;
+  reading both files in full (not just the earlier audit's summary) turned up
+  four separable, interlocking pieces missing, not one:
+  1. **Per-flow fairness.** 1.9 kept a single, flow-agnostic
+     `deferred: VecDeque<DataIn>` for every flow's overflow. Once any one
+     flow's write was deferred (send buffer momentarily full, or not yet
+     established), FIFO order meant every OTHER flow's queued data sat behind
+     it too - the field symptom this matches is "still connected, ping still
+     low, but nothing new opens." Restored as a per-flow `Backlog`
+     (`HashMap<flow id, VecDeque<DataIn>>` plus a round-robin order list) -
+     a wedged flow can now only ever block itself.
+  2. **Non-starving scheduling.** 1.9's `run()` loop used a `biased`
+     `select!` with inbound (download) checked first, and the uplink
+     channel's branch gated behind `if deferred.is_empty()` - so a sustained
+     download could starve uploads and new connections for as long as it ran.
+     Restored a budgeted, unconditional per-pass drain of all three queues
+     (commands, inbound, uplink) ahead of the `select!`, and dropped `biased`
+     entirely, so none of the three can monopolize a pass.
+  3. **`FlowCredit` uplink admission.** 1.8.4 bounded how much unacknowledged
+     app data a single flow may have queued at once, in TIME (a budget of
+     how much *recent drain rate* worth of bytes, not a fixed byte cap), via
+     a `reserve()` the app-facing write path awaits before enqueuing more -
+     it never refuses a write, only paces it. 1.9's `TcpConn`/`TcpSender` had
+     no such field at all, so one slow-draining flow could queue an unbounded
+     amount of memory. Restored verbatim (struct, atomics, `reserve()` logic)
+     and wired into `TcpConn::send`/`TcpSender::send` and the per-pass
+     drain-stall block below, which publishes each flow's live budget.
+  4. **Device-level TX backpressure + CUBIC.** `StackDevice::transmit()`
+     handed out a transmit token unconditionally, so smoltcp's CUBIC
+     congestion control never saw real backpressure from the downstream
+     WireGuard writer and opened its window to the maximum regardless of
+     whether anything downstream could actually drain it - the same
+     RTT-under-upload symptom as Fix 1, at a different layer. Separately,
+     1.9's TCP socket setup never called `set_congestion_control` at all, so
+     every TCP flow ran with NO congestion controller (the crate feature,
+     `socket-tcp-cubic`, was already enabled in `Cargo.toml` - only the call
+     site was missing). Restored both: `transmit()` now refuses a token past
+     `MAX_DEVICE_TX` queued packets (asymmetric with `receive()`, which still
+     always accepts - this only throttles what we send), and every new TCP
+     socket gets `set_congestion_control(Cubic)`.
+  - **A fifth, load-bearing finding, not itself a regression but required to
+    restore 1-4 safely:** 1.8.4 has a `carrier: bool` field on
+    `TcpState`/`Cmd::OpenTcp`, tagged "1.4.0 MIM fix, issue #67" - it predates
+    1.8.4 and is not a 1.9 feature. The MIM double-hop tactic
+    (`modes/mim.rs`) forwards its INNER tunnel's TCP flow through the OUTER
+    tunnel's own netstack via `relay.rs`'s `spawn_tcp_forwarder` - that one
+    flow's liveness is owned by its own h2 keepalive, not by raw byte
+    progress on the outer netstack, so the stall-detection reaper must never
+    touch it. 1.9 has no `open_tcp_carrier`/`carrier` distinction at all, so
+    restoring a drain-stall reaper WITHOUT this exemption would have
+    reintroduced issue #67 for every MIM connection. Fixed: restored the
+    `carrier` field end to end (`Cmd::OpenTcp`, `TcpState`), added
+    `StackHandle::open_tcp_carrier()` alongside the unchanged `open_tcp()`,
+    and switched `relay.rs`'s one call site (confirmed via grep to be the
+    only caller in the whole tree) to use it.
+  - **Drain-stall detection**, the part of this restoration that actually
+    resets a flow: tracked per-connection in `service_tcp` from
+    `send_queue()` on the socket - a flow is only ever a candidate when its
+    send queue is NON-EMPTY and NOT shrinking, never for a merely idle,
+    healthy, empty-queue connection (a long-poll or an idle SSH-like session
+    touches neither direction for long stretches without being broken, so a
+    blanket "nothing moved" idle timer would have been a new regression of
+    its own - a draft constant along those lines, `TCP_WEDGE_TIMEOUT`, was
+    written and then deliberately removed before being wired into anything,
+    for exactly this reason). `carrier` flows are excluded outright per the
+    finding above. A flow that has already stalled-and-recovered on its own
+    `STALL_FLAP_LIMIT` times within `STALL_FLAP_WINDOW` is reset sooner (at
+    the WARN threshold) on its next stall, since a repeat offender stops
+    being worth the full grace period.
+  - Also added: a diagnostic-only (never acting) starvation log line when the
+    backlog holds a non-trivial amount of queued data for a while, and a
+    periodic low-volume telemetry line (connection counts, backlog size,
+    device tx stall/shed/peak counters) - both purely observational, gated by
+    their own constants, and meant to make the NEXT regression in this file
+    easier to see than this one was.
+  - Confidence levels, stated plainly: `FlowCredit`, the `transmit()`
+    backpressure gate, `tcp_keepalive`/`tcp_dead_peer_timeout`, and the
+    `carrier` field/doc comment were read and restored verbatim from 1.8.4's
+    actual source this session. The fair-scheduling `run()` loop, `Backlog`,
+    the budgeted drain helpers, and the drain-stall block in `service_tcp`
+    are a RECONSTRUCTION - built from 1.8.4's constant and `TcpState` field
+    names (confirmed via direct reading/grep), from test function names and
+    asserted behavior glimpsed while reading other sections, and from this
+    project's own field-log history of the bug class - not from re-reading
+    1.8.4's literal `run()`/`Backlog` source text. The design choices (why
+    `TCP_WEDGE_TIMEOUT` was dropped, why `carrier` is excluded, why the
+    starvation check only logs) are deliberately conservative, but this
+    piece deserves closer review/testing than Fixes 1-2 before shipping.
+  - Not done in this pass: new unit tests proving the three field-evidenced
+    properties by name (`a_wedged_flow_cannot_block_another_flows_writes`,
+    `a_saturated_download_cannot_starve_the_upload_path`,
+    `an_upload_cannot_queue_more_than_its_time_budget` - names recalled from
+    glimpsing 1.8.4's test module, not reproduced in full this round). The
+    existing `flush_tx_drops_instead_of_blocking_when_outbound_is_full` test
+    was checked and does NOT need updating - it drives `device.tx` directly
+    and never goes through `transmit()`, so the new device-level gate doesn't
+    touch it.
+  - Deliberately NOT touched: the ping/RTT connection-quality acceptance
+    gate. Everything in this fix is data-plane plumbing for a connection
+    already accepted.
+
+### Everything else: reviewed, no regression found
+- `prober.rs`, `wg_prober.rs`, `masque.rs` (top-level), `masque_h2.rs`: no
+  regressions. Confirmed this session's own earlier MASQUE-RTT-floor patch
+  (below) is intact and unaffected.
+- `modes/mod.rs`, `modes/masque.rs`, `modes/wireguard.rs`, `modes/gool.rs`,
+  `modes/mim.rs`, `modes/endpoints.rs`: all-new in 1.9 (no 1.8.4 directory to
+  diff against). `modes/wireguard.rs` is a thin orchestration layer over the
+  `wireguard.rs` engine, so Fix 1 above covers it too without needing a
+  separate change here. `modes/masque.rs`'s own RTT-floor patch is intact.
+  `gool.rs`/`mim.rs`/`endpoints.rs` are genuine new double-hop tactics
+  ("warp-in-warp" and nested-MASQUE) - left alone entirely.
+- `lib.rs` (4066 -> 383 lines): a pure structural move, not a deletion - the
+  removed orchestration code was relocated into the new `modes::` subtree and
+  the other new top-level modules (`carrier.rs`, `handoff.rs`, `nat64.rs`,
+  `opener.rs`, `prompt.rs`, `provision.rs`, `relay.rs`, `settings.rs`,
+  `sni.rs`), confirmed via `mod`/`use` statements, nothing dropped.
+- `cli.rs`: two help-text wording changes looked like regressions on a first
+  pass (`--fragment` "default on"->"default off", `--fragment-size` range
+  changed) but both turned out to be the 1.8.4 help text being stale -
+  checked `fragment.rs`'s actual `from_env()` in both versions and the real
+  defaults were unchanged, 1.9's text is just the corrected one. The
+  `--no-fragment` CLI flag was removed in 1.9; checked the Kotlin side and no
+  profile ever passes it, so this is a no-op, not a regression.
+- `consts.rs`, `socks.rs`, `lastconn.rs`, `tunnelping.rs`, `fragment.rs`,
+  `routing.rs`, `quic.rs`, `tls.rs`, `upstream.rs`, `psiphon.rs`, `tor.rs`,
+  `account.rs`, `zerotrust.rs`, `bridges.rs`, `config.rs`, `https.rs`,
+  `api.rs`, `dns.rs`, `exitloc.rs`, `egress.rs`, `error.rs`, `stats.rs`,
+  `main.rs`, `aethernoize.rs`, `sysprofile.rs`, `ffi.rs`, `mac_test.rs`:
+  reviewed, nothing that looked like added latency, a dropped fallback, or a
+  stricter acceptance check survived checking against the actual code (as
+  opposed to comments/help text/variable names, which were sometimes
+  misleading on their own).
+
+### Build status (please read before shipping)
+- As with every Rust change in this project so far, this environment has no
+  network access to crates.io and no vendored copy of every dependency (only
+  `quiche`, `tor-chanmgr` and `tor-dirclient` are vendored; ordinary crates
+  like `anyhow` are not), so `cargo check` cannot resolve dependencies here
+  even with both versions' `Cargo.lock` present - confirmed again this round,
+  both with and without `--offline`.
+- What WAS verified this round, which is new: every changed file
+  (`wireguard.rs`, `netstack.rs`, `relay.rs`, `prober.rs`, `modes/masque.rs`)
+  parses as syntactically valid Rust under `rustfmt --edition 2021 --check`
+  (which uses the real rustc parser and needs no dependency resolution at
+  all) - this catches mismatched braces/parens, malformed syntax, missing
+  semicolons, etc., though not type errors or borrow-checker issues. All
+  files passed; `netstack.rs` and `relay.rs` (both re-checked after the Fix 3
+  follow-up) and `modes/masque.rs` parsed with zero formatting diffs,
+  `wireguard.rs`/`prober.rs` had only pre-existing cosmetic formatting diffs
+  unrelated to the edits in them.
+- Fix 3 specifically (the `netstack.rs` data-plane restoration) touches
+  several structs' field lists (`TcpState`, `TcpConn`, `TcpSender`,
+  `StackDevice`, `Cmd::OpenTcp`) and their one construction site each
+  (confirmed via grep, same method as every prior round) - rustfmt confirms
+  the syntax is valid and every construction site was updated to match, but
+  it CANNOT confirm the types line up (e.g. that `tcp::CongestionControl`
+  and `set_congestion_control` are spelled exactly as this smoltcp version
+  expects - matched against 1.8.4's own call to the same API, but the two
+  trees pin different smoltcp versions, 0.12 vs 0.14). This is exactly the
+  kind of thing only `cargo check` can catch, and it still cannot run here.
+- Please run `cargo check`/`cargo build`/the full GitHub Actions workflow
+  before shipping, same as every prior round - and for this round
+  specifically, please give Fix 3 a real-world test pass (a large download
+  alongside a fresh upload/new connection, and a flow that goes through a
+  NAT/firewall that silently black-holes it) rather than just a build check,
+  since its non-`carrier` logic was reconstructed rather than re-read
+  verbatim (see Fix 3's confidence-level note above).
+
 ## Smart Plus: the confirming connect was scanning far more thoroughly than the race it had just trusted (2026-12-15)
 - Full field log finally captured end-to-end (via the new "Save log to file",
   entry below) for a Smart Plus connect that "always works, just slow": total

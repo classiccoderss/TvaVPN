@@ -29,7 +29,17 @@ pub(crate) async fn spawn_tcp_forwarder(
                     let Ok((sock, _)) = accepted else { break };
                     let stack = stack.clone();
                     clients.spawn(async move {
-                        match stack.open_tcp(remote).await {
+                        // AETHER-APP-PATCH netstack-184-restore: this forwarder
+                        // carries another tunnel's own TCP flow (the inner hop
+                        // of masque-in-masque) through THIS stack's netstack -
+                        // its liveness is owned by its own h2 keepalive, not by
+                        // this outer flow's raw byte progress, so it must use
+                        // the carrier-exempt opener. See
+                        // `StackHandle::open_tcp_carrier`'s doc comment
+                        // (1.8.4's "1.4.0 MIM fix, issue #67") - restoring the
+                        // drain-stall reaper in netstack.rs without this one
+                        // call-site change would have reintroduced that bug.
+                        match stack.open_tcp_carrier(remote).await {
                             Ok(conn) => {
                                 let (sender, from_stack) = conn.into_split();
                                 socks::relay_tunneled(

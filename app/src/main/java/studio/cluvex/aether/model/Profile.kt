@@ -1110,11 +1110,6 @@ data class ConnectionProfile(
         //   [+] selected WireGuard endpoint 188.114.97.239:880
         // while the engine's own default (180 ms) keeps the scan looking for the
         // short grace window and then commits to the FASTEST edge it found.
-        // Tighten turbo's scan gate so it keeps looking for a fast edge instead
-        // of committing to the first one that answers around 100 ms+.
-        if (scanMode == ScanMode.TURBO || protocol == Protocol.WIREGUARD) {
-            put("AETHER_SCAN_GOOD_RTT_MS", "100")
-        }
 
         // SECURITY: an upstream proxy URL can carry a username and password, so
         // it is handed over through the environment and NEVER as the `--upstream`

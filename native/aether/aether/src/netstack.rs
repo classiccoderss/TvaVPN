@@ -1,6 +1,10 @@
 use std::collections::HashMap;
+use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+// AETHER-APP-PATCH netstack-184-restore
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use smoltcp::iface::{Config, Interface, SocketHandle, SocketSet};
 use smoltcp::phy::{Checksum, Device, DeviceCapabilities, Medium, RxToken, TxToken};
@@ -51,9 +55,150 @@ fn app_queue() -> usize {
 
 const MAX_INGEST_PER_TICK: usize = 512;
 const MAX_RECV_CHUNKS: usize = 128;
+
+// AETHER-APP-PATCH netstack-184-restore: restored from 1.8.4. 1.9's rewrite
+// of this file reverted the run loop to one `biased` select with inbound
+// first (see [run]), which is the exact shape of two separate, previously
+// fixed field bugs: a saturated download starving the upload path and new
+// flows entirely (the "ping 2000, nothing opens" report), and a single
+// black-holed flow pinning a GLOBAL deferred queue so every other flow froze
+// behind it. Both fixes are restored below (MAX_APP_INGEST_PER_TICK onward,
+// and [Backlog]); see MODIFICATIONS.md.
+const MAX_APP_INGEST_PER_TICK: usize = 512;
+const MAX_CMD_PER_TICK: usize = 64;
+
+const STARVATION_REPORT_AFTER: std::time::Duration = std::time::Duration::from_secs(2);
+const STARVATION_REPORT_GAP: std::time::Duration = std::time::Duration::from_secs(10);
+const STARVATION_MIN_INBOUND: usize = 32;
+
 const BACKPRESSURE_RETRY: std::time::Duration = std::time::Duration::from_millis(2);
 const DROP_REPORT_STEP: usize = 512;
 const MAX_IDLE_TICK: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// How often the data plane reports itself. See the telemetry block in [run].
+const TELEMETRY_INTERVAL: std::time::Duration = std::time::Duration::from_secs(15);
+/// Delay before the FIRST telemetry line, so a short reproduction still gets
+/// at least one report.
+const TELEMETRY_FIRST: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Informational only (telemetry line in [run]) - how big the backlog is
+/// allowed to look before it is worth a human's attention. Nothing is ever
+/// evicted or refused because of this number; see [Backlog].
+const MAX_BACKLOG_BYTES: usize = 512 * 1024;
+
+/// How long a flow may hold queued bytes without ONE of them being
+/// acknowledged before it is declared dead. This is the DRAINAGE signal
+/// (has `send_queue()` gone down), the only one in this stack that requires
+/// the far end to have actually received something - a flow whose peer went
+/// silent keeps *accepting* bytes into its send buffer, and therefore keeps
+/// looking healthy under [TCP_WEDGE_TIMEOUT] alone, until that buffer is
+/// 100% full.
+const TCP_DRAIN_STALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+/// When a non-draining flow starts being reported, well before it is reset.
+const TCP_DRAIN_STALL_WARN: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Per-flow uplink admission: bounds how much unacknowledged app data may be
+/// inside this process on behalf of one flow, in TIME rather than in bytes -
+/// a fixed byte bound cannot know the rate, so it is either too tight for a
+/// fast flow or (at the rate a congested mobile uplink actually sustains)
+/// several seconds of standing queue in front of every other flow sharing the
+/// tunnel. `sent` is written only by the app side and `acked`/`cap`/`closed`
+/// only by the netstack task, so relaxed atomics are enough.
+pub struct FlowCredit {
+    sent: AtomicU64,
+    acked: AtomicU64,
+    cap: AtomicUsize,
+    closed: AtomicBool,
+}
+
+impl FlowCredit {
+    fn new() -> Self {
+        Self {
+            sent: AtomicU64::new(0),
+            acked: AtomicU64::new(0),
+            cap: AtomicUsize::new(MIN_FLOW_QUEUE_BYTES),
+            closed: AtomicBool::new(false),
+        }
+    }
+
+    /// Bytes in flight for this flow: still in the channel, in `pending`, or
+    /// in the socket's send buffer unacknowledged.
+    fn outstanding(&self) -> u64 {
+        self.sent
+            .load(Ordering::Relaxed)
+            .saturating_sub(self.acked.load(Ordering::Relaxed))
+    }
+
+    fn budget(&self) -> usize {
+        self.cap.load(Ordering::Relaxed)
+    }
+
+    /// Netstack side, once per service pass.
+    fn publish(&self, acked: u64, cap: usize) {
+        if acked > self.acked.load(Ordering::Relaxed) {
+            self.acked.store(acked, Ordering::Relaxed);
+        }
+        self.cap
+            .store(cap.max(MIN_FLOW_QUEUE_BYTES), Ordering::Relaxed);
+    }
+
+    fn close(&self) {
+        self.closed.store(true, Ordering::Relaxed);
+    }
+
+    /// App side. Returns once this flow may add `len` more bytes. Never
+    /// refuses and never reorders a TCP stream - only makes the writer WAIT,
+    /// which is the one thing that reaches the uploading application.
+    async fn reserve(&self, len: usize) {
+        let deadline = std::time::Instant::now() + CREDIT_WAIT_MAX;
+        loop {
+            if self.closed.load(Ordering::Relaxed) {
+                break;
+            }
+            let out = self.outstanding();
+            // `out == 0` stops a single oversized chunk deadlocking against
+            // its own budget: an empty pipe always accepts one write.
+            if out == 0 || out.saturating_add(len as u64) <= self.budget() as u64 {
+                break;
+            }
+            if std::time::Instant::now() >= deadline {
+                break;
+            }
+            tokio::time::sleep(CREDIT_WAIT_STEP).await;
+        }
+        self.sent.fetch_add(len as u64, Ordering::Relaxed);
+    }
+}
+
+/// Floor for the per-flow uplink budget, so a flow that has not measured its
+/// rate yet - or is genuinely slow - can still keep a congestion window full.
+const MIN_FLOW_QUEUE_BYTES: usize = 48 * 1024;
+/// How often a flow's drain rate is re-estimated from acknowledged bytes.
+const RATE_SAMPLE_WINDOW: std::time::Duration = std::time::Duration::from_millis(500);
+/// How much app-to-network queue, in time, one flow's budget may hold.
+const UPLINK_QUEUE_BUDGET: std::time::Duration = std::time::Duration::from_millis(500);
+/// Poll step used by a writer that is over budget.
+const CREDIT_WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(2);
+/// Ceiling on one admission wait, so a flow whose accounting is somehow stuck
+/// degrades to "queue it anyway" instead of parking a task for good.
+const CREDIT_WAIT_MAX: std::time::Duration = std::time::Duration::from_secs(20);
+/// Window over which repeated drain stalls on one flow are counted.
+const STALL_FLAP_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
+/// Drain stalls inside [STALL_FLAP_WINDOW] before a flow is reset even though
+/// each individual stall recovered on its own - "it recovered" is not worth
+/// preserving when it keeps happening.
+const STALL_FLAP_LIMIT: u32 = 2;
+
+/// Outbound packets held back when the WireGuard writer is momentarily
+/// behind. Anything past this is dropped, which is what a real link does
+/// when its queue is full.
+const MAX_TX_RETAINED: usize = 256;
+/// Hard cap on the device's outbound queue, in packets. `transmit()` is
+/// gated at this; `receive()` must always hand out a tx token or inbound
+/// processing (and ACKs) stall, so this throttles only what WE send, never
+/// acknowledgements. See [StackDevice::transmit].
+const MAX_DEVICE_TX: usize = 64;
+const MAX_DEVICE_TX_HARD: usize = MAX_TX_RETAINED;
 
 const ORPHAN_LINGER: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -61,14 +206,29 @@ fn max_tcp_pending() -> usize {
     tcp_rx_buf().saturating_mul(2).max(64 * 1024)
 }
 
+// AETHER-APP-PATCH netstack-184-restore: default restored from 60s back to
+// 15s. 1.8.4's `tcp_dead_peer_timeout()` deliberately derives the dead-peer
+// timeout as 6x this value (90s), measured against upstream's 3x default; 1.9
+// silently dropped the dedicated dead-peer field and inlined a plain 3x at
+// the call site (see `handle_cmd`'s `OpenTcp` arm), which combined with this
+// keepalive default being quadrupled meant probes fire 4x less often AND a
+// truly dead peer takes 180s to notice instead of 90s. See [tcp_dead_peer_timeout].
 pub(crate) fn tcp_keepalive() -> std::time::Duration {
     let secs = crate::settings::var("AETHER_TCP_KEEPALIVE_SECS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
         .filter(|&v| v > 0)
         .map(|v| v.min(86_400))
-        .unwrap_or(60);
+        .unwrap_or(15);
     std::time::Duration::from_secs(secs)
+}
+
+/// AETHER-APP-PATCH netstack-184-restore: restored from 1.8.4. Upstream
+/// derives its dead-peer timeout as 3x the keepalive; this project's is 6x by
+/// measurement (15s keepalive / 90s dead-peer), so the ratio is preserved
+/// when the keepalive is overridden rather than the absolute number.
+fn tcp_dead_peer_timeout() -> std::time::Duration {
+    tcp_keepalive().saturating_mul(6)
 }
 
 fn tcp_connect_timeout() -> std::time::Duration {
@@ -89,6 +249,8 @@ fn smol_duration(duration: std::time::Duration) -> smoltcp::time::Duration {
 struct TcpLimits {
     connect: std::time::Duration,
     keepalive: std::time::Duration,
+    // AETHER-APP-PATCH netstack-184-restore
+    dead_peer: std::time::Duration,
     orphan_linger: std::time::Duration,
 }
 
@@ -97,6 +259,8 @@ impl TcpLimits {
         Self {
             connect: tcp_connect_timeout(),
             keepalive: tcp_keepalive(),
+            // AETHER-APP-PATCH netstack-184-restore
+            dead_peer: tcp_dead_peer_timeout(),
             orphan_linger: ORPHAN_LINGER,
         }
     }
@@ -109,6 +273,19 @@ pub struct StackDevice {
     rx: VecDeque<Vec<u8>>,
     tx: VecDeque<Vec<u8>>,
     mtu: usize,
+    // AETHER-APP-PATCH netstack-184-restore: restored from 1.8.4. Without
+    // gating `transmit()`, this device advertised an infinite, zero-latency
+    // link to smoltcp: every segment CUBIC handed it was accepted instantly
+    // and accounted as sent, so the controller never saw the loss or delay
+    // produced by the real bottleneck one queue further down (the WireGuard
+    // writer), and opened its window to the maximum. `tx_stalls` is the
+    // HEALTHY counter (backpressure reached smoltcp, the segment stayed in
+    // the socket buffer where the controller can still see it); `tx_shed` is
+    // the unhealthy one (loss the controller cannot observe) and should stay
+    // at zero.
+    tx_stalls: usize,
+    tx_shed: usize,
+    tx_peak: usize,
 }
 
 impl StackDevice {
@@ -117,6 +294,9 @@ impl StackDevice {
             rx: VecDeque::new(),
             tx: VecDeque::new(),
             mtu,
+            tx_stalls: 0,
+            tx_shed: 0,
+            tx_peak: 0,
         }
     }
 }
@@ -149,6 +329,18 @@ impl Device for StackDevice {
     }
 
     fn transmit(&mut self, _t: Instant) -> Option<Self::TxToken<'_>> {
+        // AETHER-APP-PATCH netstack-184-restore: refusing here (instead of
+        // unconditionally handing out a token) is what makes this a real
+        // link - smoltcp keeps the segment in the socket's send buffer and
+        // retries on the next poll, so CUBIC's in-flight accounting stays
+        // truthful. Note the asymmetry with `receive()` above, which still
+        // always hands out a token: this throttles what WE send, never
+        // acknowledgements.
+        self.tx_peak = self.tx_peak.max(self.tx.len());
+        if self.tx.len() >= MAX_DEVICE_TX {
+            self.tx_stalls = self.tx_stalls.saturating_add(1);
+            return None;
+        }
         Some(StackTxToken(&mut self.tx))
     }
 
@@ -167,6 +359,8 @@ pub enum Cmd {
     OpenTcp {
         dst: SocketAddr,
         resp: OpenTcpResp,
+        // AETHER-APP-PATCH netstack-184-restore: see [StackHandle::open_tcp_carrier].
+        carrier: bool,
     },
     OpenUdp {
         resp: OpenUdpResp,
@@ -189,10 +383,16 @@ pub struct TcpConn {
     pub from_stack: mpsc::Receiver<Vec<u8>>,
     data_in: mpsc::Sender<DataIn>,
     split: bool,
+    // AETHER-APP-PATCH netstack-184-restore: see [FlowCredit].
+    credit: Arc<FlowCredit>,
 }
 
 impl TcpConn {
     pub async fn send(&self, data: Vec<u8>) -> Result<()> {
+        // AETHER-APP-PATCH netstack-184-restore: the one line that bounds the
+        // upload path. Everything downstream of here is a queue; this decides
+        // how much of one there may be, in time, per flow.
+        self.credit.reserve(data.len()).await;
         self.data_in
             .send(DataIn::Tcp(self.id, data))
             .await
@@ -209,6 +409,8 @@ impl TcpConn {
             TcpSender {
                 id: self.id,
                 data_in: self.data_in.clone(),
+                // AETHER-APP-PATCH netstack-184-restore
+                credit: self.credit.clone(),
             },
             std::mem::replace(&mut self.from_stack, {
                 let (_tx, rx) = mpsc::channel(1);
@@ -229,10 +431,14 @@ impl Drop for TcpConn {
 pub struct TcpSender {
     id: usize,
     data_in: mpsc::Sender<DataIn>,
+    // AETHER-APP-PATCH netstack-184-restore
+    credit: Arc<FlowCredit>,
 }
 
 impl TcpSender {
     pub async fn send(&self, data: Vec<u8>) -> Result<()> {
+        // AETHER-APP-PATCH netstack-184-restore: see TcpConn::send.
+        self.credit.reserve(data.len()).await;
         self.data_in
             .send(DataIn::Tcp(self.id, data))
             .await
@@ -325,7 +531,39 @@ impl StackHandle {
     pub async fn open_tcp(&self, dst: SocketAddr) -> Result<TcpConn> {
         let (resp_tx, resp_rx) = oneshot::channel();
         self.cmd_tx
-            .send(Cmd::OpenTcp { dst, resp: resp_tx })
+            .send(Cmd::OpenTcp {
+                dst,
+                resp: resp_tx,
+                carrier: false,
+            })
+            .await
+            .map_err(|_| AetherError::from(NetstackError::Closed))?;
+        resp_rx
+            .await
+            .map_err(|_| AetherError::from(NetstackError::Dropped))?
+            .map_err(|reason| NetstackError::Connection(reason).into())
+    }
+
+    /// Like [Self::open_tcp], for a flow that CARRIES another tunnel (the
+    /// inner hop of masque-in-masque, dialled through the outer tunnel's own
+    /// netstack). AETHER-APP-PATCH netstack-184-restore: restored from
+    /// 1.8.4, where this distinction already existed (as "1.4.0 MIM fix",
+    /// issue #67) - an inner MIM hop's liveness is owned by its own h2
+    /// keepalive, not by this outer-stack TCP flow directly carrying it, so
+    /// the drain-stall/wedge reaper below must never reset it on its own
+    /// judgement. `relay.rs`'s `spawn_tcp_forwarder` (the MIM inner-hop
+    /// forwarder, the only caller) was updated to call this instead of
+    /// `open_tcp` - without that change, restoring the reaper here would have
+    /// reintroduced the exact MIM-session-torn-down-by-the-reaper regression
+    /// 1.8.4 fixed.
+    pub async fn open_tcp_carrier(&self, dst: SocketAddr) -> Result<TcpConn> {
+        let (resp_tx, resp_rx) = oneshot::channel();
+        self.cmd_tx
+            .send(Cmd::OpenTcp {
+                dst,
+                resp: resp_tx,
+                carrier: true,
+            })
             .await
             .map_err(|_| AetherError::from(NetstackError::Closed))?;
         resp_rx
@@ -369,6 +607,42 @@ struct TcpState {
     half_closed: bool,
     orphaned_at: Option<std::time::Instant>,
     aborted: bool,
+    // AETHER-APP-PATCH netstack-184-restore: see [StackHandle::open_tcp_carrier].
+    carrier: bool,
+    // AETHER-APP-PATCH netstack-184-restore: drain-stall detection (the
+    // per-connection block in [service_tcp] that uses the fields below) and
+    // the uplink admission gate (see [FlowCredit]).
+    /// Last time ANYTHING moved for this flow in either direction - a fresh
+    /// socket.send() accepted, a byte read out of the socket's recv buffer,
+    /// or the socket making any other forward progress. Currently
+    /// informational only: the acting signal is drainage (see
+    /// `last_drain`/`drain_warned` below and [TCP_DRAIN_STALL_TIMEOUT]), not a
+    /// blanket idle timeout, since a merely-idle-but-healthy connection (a
+    /// long-poll, an idle SSH-like session) touches neither direction for
+    /// long stretches without being broken.
+    last_progress: std::time::Instant,
+    /// `send_queue()` as of the last pass, to tell "draining" from "stuck".
+    send_queue_high: usize,
+    /// Cumulative bytes ever handed to this socket's send buffer.
+    accepted_total: usize,
+    /// `accepted_total` as of the last time the send queue was observed to
+    /// go down - i.e. the peer actually acknowledged something.
+    acked_high: usize,
+    last_drain: std::time::Instant,
+    drain_warned: bool,
+    credit: Arc<FlowCredit>,
+    rate_mark: std::time::Instant,
+    rate_base: usize,
+    /// Bytes/sec, smoothed. Drives this flow's own [FlowCredit] budget.
+    drain_rate: f64,
+    uplink_budget: usize,
+    outstanding_peak: u64,
+    pending_peak: usize,
+    send_queue_peak: usize,
+    /// Drain stalls that recovered on their own, counted inside
+    /// [STALL_FLAP_WINDOW]; see [STALL_FLAP_LIMIT].
+    stall_count: u32,
+    stall_mark: std::time::Instant,
 }
 
 struct UdpState {
@@ -554,6 +828,155 @@ fn alloc_port(p: &mut u16) -> u16 {
     port
 }
 
+// AETHER-APP-PATCH netstack-184-restore: restored from 1.8.4. See the long
+// comment above [MAX_APP_INGEST_PER_TICK] for why a single, flow-agnostic
+// `VecDeque<DataIn>` is the wrong shape: once ANY one flow's write is
+// deferred (its TCP send buffer momentarily full, or the flow not yet
+// established), a FIFO queue blocks every datagram queued behind it,
+// including ones belonging to completely unrelated, healthy flows. `Backlog`
+// keeps one queue PER FLOW instead, so a wedged flow only ever blocks
+// itself.
+struct Backlog {
+    queues: HashMap<usize, VecDeque<DataIn>>,
+    /// Round-robin order of flows that currently have queued data. A flow is
+    /// added here the first time it gets a queue and removed once its queue
+    /// is empty again; see [drain_backlog].
+    order: VecDeque<usize>,
+}
+
+impl Backlog {
+    fn new() -> Self {
+        Self {
+            queues: HashMap::new(),
+            order: VecDeque::new(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.queues.is_empty()
+    }
+
+    fn len(&self) -> usize {
+        self.queues.values().map(|q| q.len()).sum()
+    }
+
+    fn flow_id(d: &DataIn) -> usize {
+        match d {
+            DataIn::Tcp(id, _) | DataIn::TcpClose(id) => *id,
+            DataIn::Udp(id, _, _) | DataIn::UdpClose(id) => *id,
+        }
+    }
+
+    fn push(&mut self, d: DataIn) {
+        let id = Self::flow_id(&d);
+        let is_new = !self.queues.contains_key(&id);
+        self.queues.entry(id).or_default().push_back(d);
+        if is_new {
+            self.order.push_back(id);
+        }
+    }
+}
+
+/// Queue an item that could not be handled immediately. Thin wrapper over
+/// [Backlog::push] kept as its own function so the call sites in [run] read
+/// the same as the drain side ([drain_backlog]).
+fn ingest(backlog: &mut Backlog, d: DataIn) {
+    backlog.push(d);
+}
+
+/// Drains every flow's backlog a little, instead of draining one flow to
+/// completion before moving to the next - the latter is still fair across
+/// passes of the outer loop (each flow gets a turn every pass), but doing
+/// one flow per pass is what the fairness bugs this restores were actually
+/// about: a flow that is NOT stuck just drains in one pass, and only a flow
+/// that IS stuck (true backpressure, or not yet established) leaves anything
+/// behind for the next pass - it never blocks any other flow's turn.
+fn drain_backlog(s: &mut NetStack, backlog: &mut Backlog) {
+    let flows: Vec<usize> = backlog.order.iter().copied().collect();
+    for id in flows {
+        if let Some(q) = backlog.queues.get_mut(&id) {
+            while let Some(d) = q.pop_front() {
+                if let Some(back) = try_handle_data(s, d) {
+                    q.push_front(back);
+                    break;
+                }
+            }
+            if q.is_empty() {
+                backlog.queues.remove(&id);
+            }
+        }
+    }
+    backlog.order.retain(|id| backlog.queues.contains_key(id));
+}
+
+/// Budgeted command drain: handles what's already queued (plus up to
+/// `MAX_CMD_PER_TICK` more via `try_recv`) and returns `(handled_any,
+/// channel_closed)`. Called every pass, unconditionally - see [run].
+fn drain_cmds(s: &mut NetStack, cmd_rx: &mut mpsc::Receiver<Cmd>) -> (bool, bool) {
+    let mut handled = false;
+    let mut n = 0;
+    while n < MAX_CMD_PER_TICK {
+        match cmd_rx.try_recv() {
+            Ok(cmd) => {
+                handle_cmd(s, cmd);
+                handled = true;
+                n += 1;
+            }
+            Err(mpsc::error::TryRecvError::Empty) => break,
+            Err(mpsc::error::TryRecvError::Disconnected) => return (handled, true),
+        }
+    }
+    (handled, false)
+}
+
+/// Budgeted inbound (downlink) drain, mirroring [drain_cmds]. Bounding this
+/// at `MAX_INGEST_PER_TICK` per pass - rather than draining the channel to
+/// empty - is what stops a saturated download from starving the uplink and
+/// command drains below it in the same pass.
+fn drain_inbound(s: &mut NetStack, inbound_rx: &mut mpsc::Receiver<Vec<u8>>) -> (bool, bool) {
+    let mut handled = false;
+    let mut n = 0;
+    while n < MAX_INGEST_PER_TICK {
+        match inbound_rx.try_recv() {
+            Ok(pkt) => {
+                s.device.rx.push_back(pkt);
+                handled = true;
+                n += 1;
+            }
+            Err(mpsc::error::TryRecvError::Empty) => break,
+            Err(mpsc::error::TryRecvError::Disconnected) => return (handled, true),
+        }
+    }
+    (handled, false)
+}
+
+/// Budgeted uplink drain. Unlike 1.9's removed version, this is never gated
+/// on the backlog being empty - that gate was the direct cause of the
+/// "saturated download starves uploads/new connections" bug, since the
+/// companion `biased` `select!` tried `inbound_rx` first every single time.
+fn drain_app_data(
+    s: &mut NetStack,
+    data_in_rx: &mut mpsc::Receiver<DataIn>,
+    backlog: &mut Backlog,
+) -> (bool, bool) {
+    let mut handled = false;
+    let mut n = 0;
+    while n < MAX_APP_INGEST_PER_TICK {
+        match data_in_rx.try_recv() {
+            Ok(d) => {
+                if let Some(back) = try_handle_data(s, d) {
+                    ingest(backlog, back);
+                }
+                handled = true;
+                n += 1;
+            }
+            Err(mpsc::error::TryRecvError::Empty) => break,
+            Err(mpsc::error::TryRecvError::Disconnected) => return (handled, true),
+        }
+    }
+    (handled, false)
+}
+
 async fn run(
     mut s: NetStack,
     mut cmd_rx: mpsc::Receiver<Cmd>,
@@ -561,9 +984,23 @@ async fn run(
     mut inbound_rx: mpsc::Receiver<Vec<u8>>,
     outbound_tx: mpsc::Sender<Vec<u8>>,
 ) -> Result<()> {
-    let mut deferred: VecDeque<DataIn> = VecDeque::new();
+    // AETHER-APP-PATCH netstack-184-restore: `Backlog` replaces the flat,
+    // single-queue `deferred: VecDeque<DataIn>` 1.9 used for every flow's
+    // overflow - see [Backlog] for why that shape pins every flow behind
+    // whichever one is wedged.
+    let mut backlog = Backlog::new();
     let mut tx_dropped: usize = 0;
     let mut next_drop_report: usize = DROP_REPORT_STEP;
+
+    // AETHER-APP-PATCH netstack-184-restore: diagnostic-only telemetry and a
+    // non-acting starvation check (logs, never resets anything) - restored
+    // because the fairness bugs this fix targets are exactly the kind that
+    // "mostly" don't happen and are hard to see again once fixed; a quiet
+    // counter is cheap insurance against the next regression in this file.
+    let loop_start = std::time::Instant::now();
+    let mut last_telemetry = loop_start;
+    let mut backlog_stuck_since: Option<std::time::Instant> = None;
+    let mut last_starvation_report: Option<std::time::Instant> = None;
 
     loop {
         let now = Instant::now();
@@ -586,14 +1023,65 @@ async fn run(
             }
         }
 
-        while let Some(d) = deferred.pop_front() {
-            if let Some(back) = try_handle_data(&mut s, d) {
-                deferred.push_front(back);
-                break;
-            }
+        // AETHER-APP-PATCH netstack-184-restore: all three sources are
+        // drained, budgeted, EVERY pass, in a fixed order that favors none of
+        // them past its own budget - this (plus removing the `biased`
+        // select's inbound-first preference below) is what actually restores
+        // non-starvation. `drain_app_data` in particular is no longer gated
+        // on the backlog being empty.
+        let (cmd_handled, cmds_closed) = drain_cmds(&mut s, &mut cmd_rx);
+        let (inbound_handled, inbound_closed) = drain_inbound(&mut s, &mut inbound_rx);
+        let (app_handled, data_in_closed) = drain_app_data(&mut s, &mut data_in_rx, &mut backlog);
+        drain_backlog(&mut s, &mut backlog);
+
+        if cmds_closed || inbound_closed || data_in_closed {
+            return Ok(());
         }
 
-        let delay = if tcp_busy || udp_busy || !deferred.is_empty() {
+        // Diagnostic only: report (never act on) a backlog that has stayed
+        // non-trivial for a while, which is what the starvation bug looked
+        // like in the field before this fix.
+        if backlog.len() >= STARVATION_MIN_INBOUND {
+            let since = *backlog_stuck_since.get_or_insert(now_std());
+            if now_std().duration_since(since) >= STARVATION_REPORT_AFTER
+                && last_starvation_report
+                    .is_none_or(|t| now_std().duration_since(t) >= STARVATION_REPORT_GAP)
+            {
+                log::warn!(
+                    "[netstack] uplink backlog has held {} queued datagram(s) across {} flow(s) for over {:?} - a flow may be wedged",
+                    backlog.len(),
+                    backlog.order.len(),
+                    STARVATION_REPORT_AFTER
+                );
+                last_starvation_report = Some(now_std());
+            }
+        } else {
+            backlog_stuck_since = None;
+        }
+
+        if now_std().duration_since(loop_start) >= TELEMETRY_FIRST
+            && now_std().duration_since(last_telemetry) >= TELEMETRY_INTERVAL
+        {
+            last_telemetry = now_std();
+            log::debug!(
+                "[netstack] telemetry: tcp={} udp={} backlog_bytes~={} tx_stalls={} tx_shed={} tx_peak={}",
+                s.tcp_conns.len(),
+                s.udp_conns.len(),
+                backlog.len().saturating_mul(1500).min(MAX_BACKLOG_BYTES * 64),
+                s.device.tx_stalls,
+                s.device.tx_shed,
+                s.device.tx_peak,
+            );
+        }
+
+        let busy = tcp_busy
+            || udp_busy
+            || !backlog.is_empty()
+            || cmd_handled
+            || inbound_handled
+            || app_handled;
+
+        let delay = if busy {
             Some(BACKPRESSURE_RETRY)
         } else {
             let polled = s
@@ -608,21 +1096,17 @@ async fn run(
             }
         };
 
+        // AETHER-APP-PATCH netstack-184-restore: no `biased` here. The
+        // per-pass `try_recv` budgets above already give every source a
+        // turn regardless of which branch this `select!` happens to wake
+        // on; this just blocks until there is MORE work, or `delay` elapses.
+        // Each branch still only pulls a single item (the budgeted drains
+        // above do the bulk work) so none of them can starve the others by
+        // itself.
         tokio::select! {
-            biased;
-
             maybe = inbound_rx.recv() => {
                 match maybe {
-                    Some(pkt) => {
-                        s.device.rx.push_back(pkt);
-                        let mut n = 0;
-                        while n < MAX_INGEST_PER_TICK {
-                            match inbound_rx.try_recv() {
-                                Ok(p) => { s.device.rx.push_back(p); n += 1; }
-                                Err(_) => break,
-                            }
-                        }
-                    }
+                    Some(pkt) => s.device.rx.push_back(pkt),
                     None => return Ok(()),
                 }
             }
@@ -634,28 +1118,24 @@ async fn run(
                 }
             }
 
-            maybe = data_in_rx.recv(), if deferred.is_empty() => {
-                if let Some(d) = maybe {
-                    if let Some(back) = try_handle_data(&mut s, d) {
-                        deferred.push_back(back);
-                    } else {
-                        while deferred.is_empty() {
-                            match data_in_rx.try_recv() {
-                                Ok(d2) => {
-                                    if let Some(back) = try_handle_data(&mut s, d2) {
-                                        deferred.push_back(back);
-                                    }
-                                }
-                                Err(_) => break,
-                            }
+            maybe = data_in_rx.recv() => {
+                match maybe {
+                    Some(d) => {
+                        if let Some(back) = try_handle_data(&mut s, d) {
+                            ingest(&mut backlog, back);
                         }
                     }
+                    None => return Ok(()),
                 }
             }
 
             _ = sleep_opt(delay) => {}
         }
     }
+}
+
+fn now_std() -> std::time::Instant {
+    std::time::Instant::now()
 }
 
 async fn sleep_opt(delay: Option<std::time::Duration>) {
@@ -667,14 +1147,31 @@ async fn sleep_opt(delay: Option<std::time::Duration>) {
 
 fn handle_cmd(s: &mut NetStack, cmd: Cmd) {
     match cmd {
-        Cmd::OpenTcp { dst, resp } => {
+        Cmd::OpenTcp {
+            dst,
+            resp,
+            // AETHER-APP-PATCH netstack-184-restore: see [StackHandle::open_tcp_carrier].
+            carrier,
+        } => {
             let rx_buf = tcp::SocketBuffer::new(vec![0u8; tcp_rx_buf()]);
             let tx_buf = tcp::SocketBuffer::new(vec![0u8; tcp_tx_buf()]);
             let mut socket = tcp::Socket::new(rx_buf, tx_buf);
             socket.set_nagle_enabled(false);
             let keepalive = s.tcp_limits.keepalive;
             socket.set_keep_alive(Some(smol_duration(keepalive)));
-            socket.set_timeout(Some(smol_duration(keepalive.saturating_mul(3))));
+            // AETHER-APP-PATCH netstack-184-restore: use the dedicated
+            // dead-peer timeout (6x keepalive, see [tcp_dead_peer_timeout])
+            // instead of an inline 3x that silently fell back to upstream's
+            // ratio.
+            socket.set_timeout(Some(smol_duration(s.tcp_limits.dead_peer)));
+            // AETHER-APP-PATCH netstack-184-restore: restored from 1.8.4
+            // ("1.2.8-r4 THE ROOT CAUSE" in that file's history) - without a
+            // congestion controller here, smoltcp's TCP sender has no slow
+            // start and no reduction on loss, so it answers congestion by
+            // retransmitting harder. `socket-tcp-cubic` is already enabled in
+            // Cargo.toml for this smoltcp version; only this call site was
+            // missing.
+            socket.set_congestion_control(tcp::CongestionControl::Cubic);
 
             let local_port = alloc_port(&mut s.next_port);
             let remote = to_ip_endpoint(dst);
@@ -689,6 +1186,7 @@ fn handle_cmd(s: &mut NetStack, cmd: Cmd) {
             s.next_id += 1;
 
             let (to_app_tx, to_app_rx) = mpsc::channel(app_queue());
+            let now = std::time::Instant::now();
 
             s.tcp_conns.insert(
                 id,
@@ -697,12 +1195,30 @@ fn handle_cmd(s: &mut NetStack, cmd: Cmd) {
                     to_app: to_app_tx,
                     from_stack_rx: Some(to_app_rx),
                     connect_resp: Some(resp),
-                    connect_deadline: std::time::Instant::now() + s.tcp_limits.connect,
+                    connect_deadline: now + s.tcp_limits.connect,
                     pending: Vec::new(),
                     established: false,
                     half_closed: false,
                     orphaned_at: None,
                     aborted: false,
+                    // AETHER-APP-PATCH netstack-184-restore
+                    carrier,
+                    last_progress: now,
+                    send_queue_high: 0,
+                    accepted_total: 0,
+                    acked_high: 0,
+                    last_drain: now,
+                    drain_warned: false,
+                    credit: Arc::new(FlowCredit::new()),
+                    rate_mark: now,
+                    rate_base: 0,
+                    drain_rate: 0.0,
+                    uplink_budget: MIN_FLOW_QUEUE_BYTES,
+                    outstanding_peak: 0,
+                    pending_peak: 0,
+                    send_queue_peak: 0,
+                    stall_count: 0,
+                    stall_mark: now,
                 },
             );
         }
@@ -819,6 +1335,8 @@ fn service_tcp(s: &mut NetStack) -> bool {
                         from_stack: rx,
                         data_in: data_in_tx.clone(),
                         split: false,
+                        // AETHER-APP-PATCH netstack-184-restore: see [FlowCredit].
+                        credit: st.credit.clone(),
                     };
                     let _ = resp.send(Ok(conn));
                 }
@@ -863,7 +1381,95 @@ fn service_tcp(s: &mut NetStack) -> bool {
                             st.pending
                                 .shrink_to(max_tcp_pending().min(st.pending.capacity()));
                         }
+                        st.accepted_total = st.accepted_total.saturating_add(sent);
                     }
+                }
+                st.pending_peak = st.pending_peak.max(st.pending.len());
+            }
+        }
+
+        // AETHER-APP-PATCH netstack-184-restore: per-flow drain-stall
+        // detection and [FlowCredit] budget publishing, restored from
+        // 1.8.4. The acting signal is DRAINAGE - `send_queue()` on the
+        // socket going down - not mere idleness: a flow with an empty send
+        // queue is healthy no matter how long it has been quiet (a
+        // long-poll, an idle SSH-like session), so only a flow with
+        // NON-EMPTY, NON-SHRINKING `send_queue()` is ever a candidate, and
+        // a `carrier` flow (the MIM inner-hop forwarder, see
+        // [StackHandle::open_tcp_carrier]) is never acted on here at all -
+        // its liveness belongs to its own h2 keepalive, not to this reaper.
+        {
+            let send_queue = s.sockets.get_mut::<tcp::Socket>(handle).send_queue();
+            let st = s.tcp_conns.get_mut(&id).unwrap();
+
+            // Snapshot "did it drain THIS pass" before `send_queue_high` is
+            // overwritten below - both the drain/stall bookkeeping and the
+            // acked-bytes estimate need the OLD high-water mark.
+            let drained_this_pass = send_queue == 0 || send_queue < st.send_queue_high;
+
+            if drained_this_pass {
+                st.last_drain = now;
+                st.drain_warned = false;
+                if st.stall_count > 0 && now.duration_since(st.stall_mark) >= STALL_FLAP_WINDOW {
+                    st.stall_count = 0;
+                }
+                st.acked_high = st.accepted_total.saturating_sub(send_queue);
+            }
+            st.send_queue_high = send_queue;
+            st.send_queue_peak = st.send_queue_peak.max(send_queue);
+
+            // Rough per-flow drain-rate estimate, re-sampled every
+            // [RATE_SAMPLE_WINDOW], that feeds this flow's own [FlowCredit]
+            // budget (in time, not a fixed byte count - see [FlowCredit]).
+            let elapsed = now.duration_since(st.rate_mark);
+            if elapsed >= RATE_SAMPLE_WINDOW {
+                let drained = st.acked_high.saturating_sub(st.rate_base) as f64;
+                let secs = elapsed.as_secs_f64().max(0.001);
+                st.drain_rate = drained / secs;
+                st.rate_mark = now;
+                st.rate_base = st.acked_high;
+            }
+            st.uplink_budget = ((st.drain_rate * UPLINK_QUEUE_BUDGET.as_secs_f64()) as usize)
+                .max(MIN_FLOW_QUEUE_BYTES);
+            st.credit.publish(st.acked_high as u64, st.uplink_budget);
+            st.outstanding_peak = st.outstanding_peak.max(st.credit.outstanding());
+
+            if !st.carrier && send_queue > 0 {
+                let stalled_for = now.duration_since(st.last_drain);
+                // AETHER-APP-PATCH netstack-184-restore: a flow that has
+                // already flapped (stalled and recovered on its own)
+                // [STALL_FLAP_LIMIT] times within [STALL_FLAP_WINDOW] is
+                // reset at the WARN threshold instead of waiting out the
+                // full timeout again - "it recovered" stops being worth
+                // preserving once it keeps happening.
+                let flapping = st.stall_count >= STALL_FLAP_LIMIT;
+                let reset_at = if flapping {
+                    TCP_DRAIN_STALL_WARN
+                } else {
+                    TCP_DRAIN_STALL_TIMEOUT
+                };
+                if stalled_for >= TCP_DRAIN_STALL_WARN && !st.drain_warned {
+                    st.drain_warned = true;
+                    log::warn!(
+                        "[netstack] flow {id} has not drained {send_queue} queued byte(s) in {:?}{}",
+                        stalled_for,
+                        if flapping { " (repeat offender)" } else { "" }
+                    );
+                }
+                if stalled_for >= reset_at {
+                    log::warn!(
+                        "[netstack] flow {id} wedged ({send_queue} undrained byte(s) for {:?}); resetting",
+                        stalled_for
+                    );
+                    st.stall_count = st.stall_count.saturating_add(1);
+                    st.stall_mark = now;
+                    st.credit.close();
+                    drop(st);
+                    s.sockets.get_mut::<tcp::Socket>(handle).abort();
+                    if let Some(st) = s.tcp_conns.get_mut(&id) {
+                        st.aborted = true;
+                    }
+                    continue;
                 }
             }
         }
@@ -1005,6 +1611,13 @@ fn flush_tx(s: &mut NetStack, outbound_tx: &mpsc::Sender<Vec<u8>>) -> usize {
             Err(mpsc::error::TrySendError::Full(_)) => dropped += 1,
             Err(mpsc::error::TrySendError::Closed(_)) => break,
         }
+    }
+    // AETHER-APP-PATCH netstack-184-restore: telemetry only - this is loss
+    // the device-level backpressure gate in `transmit()` cannot see (it only
+    // throttles how fast packets enter `device.tx`; this is them leaving it
+    // into a downstream channel that is itself full).
+    if dropped > 0 {
+        s.device.tx_shed = s.device.tx_shed.saturating_add(dropped);
     }
     dropped
 }
@@ -1214,6 +1827,8 @@ mod tests {
         TcpLimits {
             connect: StdDuration::from_millis(300),
             keepalive: StdDuration::from_secs(60),
+            // AETHER-APP-PATCH netstack-184-restore
+            dead_peer: StdDuration::from_secs(360),
             orphan_linger: StdDuration::from_millis(300),
         }
     }

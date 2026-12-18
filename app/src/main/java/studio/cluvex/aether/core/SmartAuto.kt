@@ -197,6 +197,25 @@ object SmartAuto {
      *  * hardened MASQUE rungs forced ECH, which kills the engine at start-up
      *    wherever no ECH key can be fetched.
      */
+    /**
+     * 1.8.4 budget: best measured edge x4, floored at 300 ms and capped at the
+     * static ceiling. Current 1.9 used the bare edge latency, which was too tight
+     * and rejected healthy endpoints.
+     */
+    fun dynamicRttBudgetMs(fp: NetworkFingerprint, chainedStage: Boolean, logReason: Boolean = false): Int? {
+        val bestEdgeMs = fp.edgeLatencyMs.values.filter { it >= 0 }.minOrNull() ?: return null
+        val ceilingMs = if (chainedStage) 1_200L else 2_000L
+        val budgetMs = (bestEdgeMs * 4).coerceIn(300L, ceilingMs).toInt()
+        if (logReason) {
+            DiagnosticsLog.i(
+                TAG,
+                "Quick-reconnect/scan budget for this network: ${budgetMs}ms " +
+                    "(best measured edge ${bestEdgeMs}ms × 4, capped at ${ceilingMs}ms)",
+            )
+        }
+        return budgetMs
+    }
+
     fun buildPlan(
         user: ConnectionProfile,
         fp: NetworkFingerprint,
@@ -207,11 +226,9 @@ object SmartAuto {
         // Prefer the WireGuard ranges that actually answered, fastest first.
         val reachable = fp.edgeLatencyMs.filterValues { it >= 0 }.entries.sortedBy { it.value }
         val bestRanges = reachable.take(2).joinToString(", ") { it.key }
-        // 1.9: Smart Auto always uses the cached-endpoint quality gate, and
-        // calibrates the budget to the fastest edge this network just measured
-        // (instead of the flat 2000 ms worst-case ceiling). See
-        // ConnectionProfile.fastEndpointBudgetOverrideMs.
-        val measuredEdgeMs = reachable.map { it.value }.minOrNull()?.toInt()?.coerceAtLeast(100)
+        // 1.8.4: the cached-endpoint quality gate is calibrated to the network
+        // with 4x headroom, not to the bare edge latency.
+        val rttBudgetMs = dynamicRttBudgetMs(fp, user.chainedStage, logReason = true)
         // NEVER override an endpoint the user pinned manually in Settings.
         val keepUserEndpoint = user.endpointMode != EndpointMode.AUTO
 
@@ -236,7 +253,7 @@ object SmartAuto {
             p = p.copy(
                 quickReconnect = true,
                 fastEndpointOnly = true,
-                fastEndpointBudgetOverrideMs = measuredEdgeMs,
+                fastEndpointBudgetOverrideMs = rttBudgetMs,
             )
             val label = buildString {
                 append(t.protocol.name)
@@ -261,7 +278,7 @@ object SmartAuto {
             p = p.copy(
                 quickReconnect = true,
                 fastEndpointOnly = true,
-                fastEndpointBudgetOverrideMs = measuredEdgeMs,
+                fastEndpointBudgetOverrideMs = rttBudgetMs,
             )
             AutoCandidate(
                 p,

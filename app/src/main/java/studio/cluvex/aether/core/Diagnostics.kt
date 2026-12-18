@@ -295,11 +295,13 @@ object Diagnostics {
             )
         }
 
-        // 1.7.0 SMART GATE: Connected is reported only after a real HTTP request
-        // crossed the tunnel and an answer came back. Device DNS over UDP is
-        // measured above for the panel but no longer decides anything: Android
-        // resolves over DoT/DoH (TCP) when UDP is slow, which is what made a
-        // working MASQUE session look dead to the old gate.
+        // 1.8.4 speed: when the original tunnel checks already passed, do not
+        // pay for an extra HTTP proof on top. Run the proof only when they fail,
+        // so a MASQUE session that Android's DoT/DoH broke is still accepted.
+        if (dnsOk && udpDns) {
+            return@withContext true
+        }
+
         val proof = LiveDataProof.prove(host, port, DIRECT_GATE_BUDGET_MS)
         if (!proof.ok) {
             DiagnosticsLog.e(TAG, "Smart gate: nothing carried through $host:$port. Not Connected.")

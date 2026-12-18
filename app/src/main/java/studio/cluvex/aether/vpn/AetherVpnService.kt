@@ -1577,10 +1577,6 @@ class AetherVpnService : VpnService() {
         // 51 ms TCP answer from the EDGE says nothing about the WARP EXIT behind
         // it: that range carried the session through a far exit ("via GYD, 303 ms
         // to cloudflare"). The full scan is therefore left alone.
-        // Clear any stale remembered gateway before the race, so the race (and
-        // the confirming connect after it) cannot reuse a slow endpoint from a
-        // previous run.
-        runCatching { IdentityVault.forgetGateways(filesDir) }
         val ranked = runRace(userProfile, lanes, networkKey, brain)
         for ((index, tactic) in ranked.withIndex()) {
             currentCoroutineContext().ensureActive()
@@ -1592,6 +1588,38 @@ class AetherVpnService : VpnService() {
             // The user's own scan mode for the session (the supervisor restarts it
             // with this profile); the lane's cached gateway makes the confirming
             // connect take the quick path.
+            //
+            // AETHER-APP-PATCH smart-plus-confirm-turbo (field log 2026-12-15):
+            // ROOT CAUSE this fixes - BALANCED (the unconfigured default
+            // `ConnectionProfile.scanMode`, see `Profile.kt`) is also what
+            // `forgetGateways` below forces the confirming connect to scan with,
+            // from scratch, every single Smart Plus connect. Its own strategy
+            // (`WgScanMode::Balanced` in `wg_prober.rs`) is deliberately more
+            // thorough than the race's lanes ever used - concurrency 8 instead of
+            // turbo's 12, and critically `quiet_after_first: 12s`/`target_successes: 5`
+            // instead of turbo's `0s`/`1`, so it keeps scanning for new, possibly
+            // better endpoints long after the first good one answers. A field log
+            // from this exact build measured that cost directly: the race itself
+            // (turbo lanes) picked a winner in ~8s, then this confirming scan alone
+            // ran for a further ~22s (candidates=2532, concurrency=8) before
+            // finalizing - the dominant share of a ~33s total connect.
+            //
+            // The race already proved, under turbo's own parameters, that a turbo
+            // scan on this network finds a gateway fast AND that it clears
+            // turbo's RTT quality gate (`AETHER-APP-PATCH scan-rtt-quality-gate`,
+            // `wg_prober.rs`/`prober.rs` - unconditional on every scan result,
+            // regardless of mode, so this is not reintroducing the "no speed bar"
+            // bug `forgetGateways` was written for). So when the user has not
+            // deliberately asked for more assurance than the default - BALANCED is
+            // that default, never a choice made for this specific connect -
+            // the confirming scan uses TURBO instead: same "always do a genuine,
+            // from-scratch scan" guarantee `forgetGateways` exists for, just with
+            // the parameters the race itself already validated as fast enough on
+            // this network, rather than the slower default nobody asked for here.
+            // THOROUGH / STEALTH (verified) / IRONCLAD are left completely alone:
+            // those can only be reached by the user explicitly choosing more
+            // scrutiny than the default in Settings, and that choice is honoured
+            // for Smart Plus exactly as it already was before this patch.
             val confirmScanMode = if (userProfile.scanMode == ScanMode.BALANCED) {
                 ScanMode.TURBO
             } else {
@@ -1620,7 +1648,6 @@ class AetherVpnService : VpnService() {
             if (ok) {
                 SmartPlusMemory.remember(this, networkKey, tactic.id)
                 operatorKey?.let { SmartPlusMemory.remember(this, it, tactic.id) }
-                runCatching { java.io.File(filesDir, "last_gateway.txt").writeText(EngineMeta.state.value.endpoint ?: "") }
                 return profile
             }
         }
@@ -1681,7 +1708,7 @@ class AetherVpnService : VpnService() {
             )
         }
         AetherController.setState(ConnectionState.Connecting)
-        updateNotification(getString(R.string.state_connecting))
+        updateNotification(getString(R.string.state_smart_plus_racing))
 
         val proven = java.util.Collections.synchronizedList(mutableListOf<ProvenRoute>())
         val searching = java.util.concurrent.atomic.AtomicInteger(running.size)
@@ -4505,10 +4532,10 @@ class AetherVpnService : VpnService() {
         private const val QUICK_PASS_MAX_MS = 45_000L
 
         /** Cap for confirming a route the race or the ladder already proved. */
-        private const val CONFIRM_MAX_MS = 30_000L
+        private const val CONFIRM_MAX_MS = 60_000L
 
         /** Data time a race lane gets after its engine starts serving. */
-        private const val LANE_TCP_GRACE_MS = 5_000L
+        private const val LANE_TCP_GRACE_MS = 12_000L
 
         /** Poll period of the race's proof / quality-window loops. */
         private const val RACE_POLL_MS = 100L

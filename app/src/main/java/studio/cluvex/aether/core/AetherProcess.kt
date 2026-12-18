@@ -240,10 +240,13 @@ class AetherProcess(
                         // (app-private file) still receives every line below.
                         if (BuildConfig.DEBUG) Log.i("aether-engine", it)
                         DiagnosticsLog.d(tag, it)
+                        // 1.7.0 readiness: the engine's own "serving" line and its
+                        // terminal error. Must run for race lanes too - they rely on
+                        // isServing/fatalLine in EngineReadiness.await and on
+                        // dpiSignals for diagnosis; skipping it forced the 2 s blind
+                        // greeting poll and lost the engine's own verdict.
+                        ingestReadiness(it)
                         if (!racing) {
-                            // 1.7.0 readiness: the engine's own "serving" line and
-                            // its terminal error, read here by the log thread.
-                            ingestReadiness(it)
                             // Desktop-parity info row: pick out the endpoint the
                             // engine selected (no-op for every other line).
                             EngineMeta.ingest(it)
