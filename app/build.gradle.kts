@@ -132,7 +132,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.tvavpn.android"
+        applicationId = "com.classiccoders.tva"
         minSdk = 26
         targetSdk = 35
         // tvaVPN 1.8.2. The version NAME is deliberately unchanged (the user
