@@ -248,7 +248,7 @@ android {
         // means a new signing identity and the users were told to reinstall.
         // Check a keystore with:
         //   keytool -list -v -keystore release.keystore -alias classiccoders
-        val officialSigner = "53608a6653bd94bb1727cbf98c0c773bd1eaddf2f01db08d97926517c314317f"
+        val officialSigner = "93c6bd720f8dbd283a912d479b47b8037b103a3ac57429442dc3608538940063"
         val expectedSigner = officialSigner.ifEmpty { keystoreSigner.ifEmpty { fileSigner } }
         buildConfigField("String", "EXPECTED_SIGNER", "\"$expectedSigner\"")
 
