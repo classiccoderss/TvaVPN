@@ -244,7 +244,7 @@ android {
         // SHA-256 of the release certificate this app must be signed with (lowercase hex).
         // This is the key in tvaVPN-signing-key.zip (alias tvavpn). Check a keystore with:
         //   keytool -list -v -keystore release.keystore -alias tvavpn
-        val officialSigner = "3f13f60c0b892b1e81be5812e499a07f16d4f4ea99886cf1e58e9f6e95965337"
+        val officialSigner = "53608a6653bd94bb1727cbf98c0c773bd1eaddf2f01db08d97926517c314317f"
         val expectedSigner = officialSigner.ifEmpty { keystoreSigner.ifEmpty { fileSigner } }
         buildConfigField("String", "EXPECTED_SIGNER", "\"$expectedSigner\"")
 
